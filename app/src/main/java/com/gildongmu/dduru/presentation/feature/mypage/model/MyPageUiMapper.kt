@@ -91,7 +91,8 @@ fun InquiryDetail.toUiModel() = InquiryDetailUiModel(
     title = content,
     body = "",
     answer = answer,
-    answerDate = answeredAt?.format(FullDateFormatter)
+    answerDate = answeredAt?.format(FullDateFormatter),
+    isEditable = editable
 )
 
 fun InquiryType?.toInquiryCategory(): InquiryCategory? = when (this) {

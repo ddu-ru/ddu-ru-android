@@ -72,7 +72,7 @@ fun InquiryWriteRoute(
     }
 
     LaunchedEffect(inquiryId) {
-        inquiryId?.let(viewModel::loadInquiry)
+        viewModel.start(inquiryId)
     }
 
     LaunchedEffect(Unit) {

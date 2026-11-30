@@ -21,6 +21,7 @@ import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.component.FloatingBackTopBar
 import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.mypage.component.BlockedUserItem
+import com.gildongmu.dduru.presentation.feature.mypage.component.LoadMoreRetryButton
 import com.gildongmu.dduru.presentation.feature.mypage.model.BlockedUserUiModel
 import com.gildongmu.dduru.presentation.feature.mypage.model.toUiModel
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.BlockedListViewModel
@@ -48,6 +49,7 @@ fun BlockedListRoute(
             onBackClick = onBackClick,
             onProfileClick = {},
             onUnblockClick = viewModel::onUnblockClick,
+            isLoadMoreFailed = state.data.isLoadMoreFailed,
             onLoadMore = viewModel::loadMore
         )
     }
@@ -60,6 +62,7 @@ fun BlockedListScreen(
     onProfileClick: (Long) -> Unit,
     onUnblockClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    isLoadMoreFailed: Boolean = false,
     onLoadMore: () -> Unit = {}
 ) {
     Column(
@@ -88,7 +91,11 @@ fun BlockedListScreen(
             }
 
             item {
-                LaunchedEffect(users.size) { onLoadMore() }
+                if (isLoadMoreFailed) {
+                    LoadMoreRetryButton(onRetryClick = onLoadMore)
+                } else {
+                    LaunchedEffect(users.size) { onLoadMore() }
+                }
             }
         }
     }

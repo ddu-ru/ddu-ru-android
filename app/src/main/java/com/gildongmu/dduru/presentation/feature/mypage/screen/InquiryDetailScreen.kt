@@ -70,7 +70,7 @@ fun InquiryDetailRoute(
         is UiState.Success -> InquiryDetailScreen(
             inquiry = state.data.toUiModel(),
             onBackClick = onBackClick,
-            onEditClick = { if (state.data.editable) onEditClick() },
+            onEditClick = onEditClick,
             onNewInquiryClick = onNewInquiryClick
         )
     }
@@ -96,7 +96,7 @@ fun InquiryDetailScreen(
             onBackClick = onBackClick,
             trailingContent = {
                 InquiryEditButton(
-                    enabled = !isAnswered,
+                    enabled = inquiry.isEditable,
                     onClick = onEditClick,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )

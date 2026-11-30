@@ -23,7 +23,8 @@ data class BlockedListUiState(
     val users: List<BlockedUser> = emptyList(),
     val nextCursor: Long? = null,
     val hasNext: Boolean = false,
-    val isLoadingMore: Boolean = false
+    val isLoadingMore: Boolean = false,
+    val isLoadMoreFailed: Boolean = false
 )
 
 @HiltViewModel
@@ -37,11 +38,11 @@ class BlockedListViewModel @Inject constructor(
     private val _errorToast = MutableSharedFlow<DduruToastMessage>()
     val errorToast: SharedFlow<DduruToastMessage> = _errorToast.asSharedFlow()
 
+    private var loadJob: Job? = null
+
     init {
         load()
     }
-
-    private var loadJob: Job? = null
 
     fun load() {
         loadJob?.cancel()
@@ -59,10 +60,10 @@ class BlockedListViewModel @Inject constructor(
 
     fun loadMore() {
         val state = currentData() ?: return
-        if (!state.hasNext || state.isLoadingMore) return
+        if (!state.hasNext || state.isLoadingMore || loadJob?.isActive == true) return
 
         viewModelScope.launch {
-            updateData { it.copy(isLoadingMore = true) }
+            updateData { it.copy(isLoadingMore = true, isLoadMoreFailed = false) }
             myPageRepository.getBlockedUsers(cursor = state.nextCursor)
                 .onSuccess { page ->
                     updateData {
@@ -75,7 +76,7 @@ class BlockedListViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
-                    updateData { it.copy(isLoadingMore = false) }
+                    updateData { it.copy(isLoadingMore = false, isLoadMoreFailed = true) }
                     _errorToast.emit(error.toErrorToast())
                 }
         }

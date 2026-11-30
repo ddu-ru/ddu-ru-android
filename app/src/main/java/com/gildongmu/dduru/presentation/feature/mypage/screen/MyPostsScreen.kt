@@ -32,6 +32,7 @@ import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.component.FloatingBackTopBar
 import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingFilterChip
+import com.gildongmu.dduru.presentation.feature.mypage.component.LoadMoreRetryButton
 import com.gildongmu.dduru.presentation.feature.mypage.component.MyPostManagementItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.SuperhostTicketSummaryCard
 import com.gildongmu.dduru.presentation.feature.mypage.component.bottomsheet.SuperhostInfoBottomSheet
@@ -74,6 +75,7 @@ fun MyPostsRoute(
             onApplySuperhostClick = onApplySuperhostClick,
             onSortClick = viewModel::onSortClick,
             onPostClick = onPostClick,
+            isLoadMoreFailed = state.data.isLoadMoreFailed,
             onLoadMore = viewModel::loadMore,
             showSuperhostInfo = showSuperhostInfo,
             onSuperhostInfoDismiss = { showSuperhostInfo = false }
@@ -92,6 +94,7 @@ fun MyPostsScreen(
     onSortClick: () -> Unit,
     onPostClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    isLoadMoreFailed: Boolean = false,
     onLoadMore: () -> Unit = {},
     showSuperhostInfo: Boolean = false,
     onSuperhostInfoDismiss: () -> Unit = {}
@@ -134,7 +137,7 @@ fun MyPostsScreen(
                 items = posts,
                 key = { _, post -> post.id }
             ) { index, post ->
-                if (index == posts.lastIndex) {
+                if (index == posts.lastIndex && !isLoadMoreFailed) {
                     LaunchedEffect(posts.size) { onLoadMore() }
                 }
 
@@ -158,6 +161,12 @@ fun MyPostsScreen(
                             bottom = if (index == posts.lastIndex) 8.dp else 0.dp
                         )
                 )
+            }
+
+            if (isLoadMoreFailed) {
+                item {
+                    LoadMoreRetryButton(onRetryClick = onLoadMore)
+                }
             }
         }
     }

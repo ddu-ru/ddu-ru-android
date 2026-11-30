@@ -61,6 +61,15 @@ class InquiryWriteViewModel @Inject constructor(
     val event: Flow<InquiryWriteEvent> = _event.receiveAsFlow()
 
     private var loadJob: Job? = null
+    private var isStarted = false
+
+    fun start(inquiryId: Long?) {
+        if (isStarted && _uiState.value.inquiryId == inquiryId) return
+        isStarted = true
+        loadJob?.cancel()
+        _uiState.value = InquiryWriteUiState(inquiryId = inquiryId, isInquiryLoaded = inquiryId == null)
+        inquiryId?.let(::loadInquiry)
+    }
 
     fun loadInquiry(inquiryId: Long) {
         val state = _uiState.value

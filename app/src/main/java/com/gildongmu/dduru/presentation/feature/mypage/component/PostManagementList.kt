@@ -24,6 +24,7 @@ fun PostManagementList(
     onCardClick: (Long) -> Unit,
     onLikeClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    isLoadMoreFailed: Boolean = false,
     onLoadMore: () -> Unit = {}
 ) {
     LazyColumn(
@@ -40,7 +41,7 @@ fun PostManagementList(
             items = items,
             key = { _, item -> item.id }
         ) { index, item ->
-            if (index == items.lastIndex) {
+            if (index == items.lastIndex && !isLoadMoreFailed) {
                 LaunchedEffect(items.size) { onLoadMore() }
             }
 
@@ -55,6 +56,12 @@ fun PostManagementList(
 
         item {
             ListCap(shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+        }
+
+        if (isLoadMoreFailed) {
+            item {
+                LoadMoreRetryButton(onRetryClick = onLoadMore)
+            }
         }
     }
 }

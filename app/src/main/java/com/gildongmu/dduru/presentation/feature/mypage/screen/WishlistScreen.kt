@@ -52,6 +52,7 @@ fun WishlistRoute(
             onBackClick = onBackClick,
             onCardClick = onCardClick,
             onLikeClick = viewModel::onUnlikeClick,
+            isLoadMoreFailed = state.data.isLoadMoreFailed,
             onLoadMore = viewModel::loadMore
         )
     }
@@ -64,6 +65,7 @@ fun WishlistScreen(
     onCardClick: (Long) -> Unit,
     onLikeClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    isLoadMoreFailed: Boolean = false,
     onLoadMore: () -> Unit = {}
 ) {
     Column(
@@ -81,6 +83,7 @@ fun WishlistScreen(
             showAuthor = true,
             onCardClick = onCardClick,
             onLikeClick = onLikeClick,
+            isLoadMoreFailed = isLoadMoreFailed,
             onLoadMore = onLoadMore,
             modifier = Modifier.weight(1f)
         )

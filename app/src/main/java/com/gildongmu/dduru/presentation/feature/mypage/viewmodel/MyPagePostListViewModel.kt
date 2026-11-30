@@ -27,6 +27,7 @@ data class MyPagePostListUiState(
     val nextCursor: Long? = null,
     val hasNext: Boolean = false,
     val isLoadingMore: Boolean = false,
+    val isLoadMoreFailed: Boolean = false,
     val totalCount: Long? = null,
     val ticketCount: Int = 0,
     val filter: MyPagePostFilter = MyPagePostFilter.ALL,
@@ -56,7 +57,7 @@ abstract class MyPagePostListViewModel : ViewModel() {
         loadJob?.cancel()
         loadMoreJob?.cancel()
         onLoadStart()
-        updateData { it.copy(isLoadingMore = false) }
+        updateData { it.copy(isLoadingMore = false, isLoadMoreFailed = false) }
         loadJob = viewModelScope.launch {
             if (_uiState.value !is UiState.Success) _uiState.value = UiState.Loading
             fetch(cursor = null, filter = filter, sort = sort)
@@ -88,7 +89,7 @@ abstract class MyPagePostListViewModel : ViewModel() {
         if (!state.hasNext || state.isLoadingMore || loadJob?.isActive == true) return
 
         loadMoreJob = viewModelScope.launch {
-            updateData { it.copy(isLoadingMore = true) }
+            updateData { it.copy(isLoadingMore = true, isLoadMoreFailed = false) }
             fetch(cursor = state.nextCursor, filter = state.filter, sort = state.sort)
                 .onSuccess { page ->
                     updateData {
@@ -101,7 +102,7 @@ abstract class MyPagePostListViewModel : ViewModel() {
                     }
                 }
                 .onFailure { error ->
-                    updateData { it.copy(isLoadingMore = false) }
+                    updateData { it.copy(isLoadingMore = false, isLoadMoreFailed = true) }
                     _errorToast.emit(error.toErrorToast())
                 }
         }
