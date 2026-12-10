@@ -125,8 +125,7 @@ private fun ChatMainScreen(
                     title = "채팅",
                     onFirstActionClick = onSearchClick,
                     onSecondActionClick = onMenuClick,
-                    firstActionIcon = R.drawable.ic_matching_searching,
-                    secondActionIcon = R.drawable.ic_menu
+                    firstActionIcon = R.drawable.ic_matching_searching
                 )
 
                 Row(

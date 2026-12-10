@@ -412,7 +412,7 @@ private fun ChatRoomTopBar(
                 tint = DduruTheme.colors.black
             )
             Icon(
-                painter = painterResource(id = R.drawable.ic_menu),
+                painter = painterResource(id = R.drawable.ic_list),
                 contentDescription = null,
                 modifier = Modifier
                     .size(20.dp)
