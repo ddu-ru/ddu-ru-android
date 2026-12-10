@@ -30,6 +30,7 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingFilterBottomSheet
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingSearchFilterSection
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingTopHeader
@@ -52,6 +53,11 @@ fun MatchingRoute(
     viewModel: MatchingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
 
     LaunchedEffect(Unit) {
         viewModel.sideEffect.collectLatest { sideEffect ->
@@ -86,7 +92,9 @@ fun MatchingRoute(
                 onWriteClick = viewModel::onWriteClick,
                 onClearFilters = {
                     viewModel.onFiltersApplied(MatchingFilterOptions())
-                }
+                },
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::onPullToRefresh
             )
         }
     }
@@ -105,7 +113,9 @@ private fun MatchingScreen(
     onLoadMore: () -> Unit,
     onWriteClick: () -> Unit,
     onClearFilters: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {}
 ) {
     var isFilterSheetVisible by remember { mutableStateOf(false) }
     var isSortSheetVisible by remember { mutableStateOf(false) }
@@ -152,24 +162,30 @@ private fun MatchingScreen(
                 )
             }
 
-            MatchingPostListSection(
-                items = uiState.posts,
-                onCardClick = onPostClick,
-                onLikeClick = onPostLikeClick,
-                hasNext = uiState.hasNext,
-                isLoadingMore = uiState.isLoadingMore,
-                onLoadMore = onLoadMore,
-                showEmptyFilterState = uiState.filters.hasAppliedFilter,
-                onClearFilters = onClearFilters,
+            DduruPullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = bottomNavHeight + 32.dp
+                    .weight(1f)
+            ) {
+                MatchingPostListSection(
+                    items = uiState.posts,
+                    onCardClick = onPostClick,
+                    onLikeClick = onPostLikeClick,
+                    hasNext = uiState.hasNext,
+                    isLoadingMore = uiState.isLoadingMore,
+                    onLoadMore = onLoadMore,
+                    showEmptyFilterState = uiState.filters.hasAppliedFilter,
+                    onClearFilters = onClearFilters,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = bottomNavHeight + 32.dp
+                    )
                 )
-            )
+            }
         }
 
         MatchingWriteButton(

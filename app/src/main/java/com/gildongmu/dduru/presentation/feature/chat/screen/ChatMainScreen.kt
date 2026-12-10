@@ -40,6 +40,7 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.chat.ChatRoomType
+import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatActionBar
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatFilterTab
@@ -57,6 +58,7 @@ fun ChatMainRoute(
     viewModel: ChatMainViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val showNotReady = {
         Toast.makeText(context, "준비 중인 기능이에요.", Toast.LENGTH_SHORT).show()
@@ -87,6 +89,8 @@ fun ChatMainRoute(
             onSearchClick = showNotReady,
             onMenuClick = showNotReady,
             onLoadMore = { viewModel.loadMoreChatRooms() },
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::onPullToRefresh,
             requestContent = { ChatRequestRoute(onNavigateToChatRoom = onNavigateToChatRoom) },
             applicationContent = { ChatApplicationRoute(onNavigateToChatRoom = onNavigateToChatRoom) }
         )
@@ -108,6 +112,8 @@ private fun ChatMainScreen(
     onSearchClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
     onLoadMore: () -> Unit = {},
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     modifier: Modifier = Modifier,
     requestContent: @Composable () -> Unit,
     applicationContent: @Composable () -> Unit
@@ -219,22 +225,28 @@ private fun ChatMainScreen(
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 4.dp)
                     )
-                    LazyColumn(
-                        state = listState,
+                    DduruPullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(chatRooms, key = { it.id }) { room ->
-                            ChatRoomCard(
-                                displayName = room.displayName,
-                                postTitle = room.postTitle,
-                                participantCount = room.participantCount,
-                                lastMessagePreview = room.lastMessagePreview,
-                                lastMessageAt = room.lastMessageAt,
-                                unreadCount = room.unreadCount,
-                                roomType = room.roomType,
-                                thumbnailUrl = room.thumbnailUrl,
-                                onClick = { onChatRoomClick(room.id) }
-                            )
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(chatRooms, key = { it.id }) { room ->
+                                ChatRoomCard(
+                                    displayName = room.displayName,
+                                    postTitle = room.postTitle,
+                                    participantCount = room.participantCount,
+                                    lastMessagePreview = room.lastMessagePreview,
+                                    lastMessageAt = room.lastMessageAt,
+                                    unreadCount = room.unreadCount,
+                                    roomType = room.roomType,
+                                    thumbnailUrl = room.thumbnailUrl,
+                                    onClick = { onChatRoomClick(room.id) }
+                                )
+                            }
                         }
                     }
                 }

@@ -40,6 +40,10 @@ class MatchingViewModel @Inject constructor(
 
     private val _sideEffect = MutableSharedFlow<MatchingSideEffect>()
     val sideEffect: SharedFlow<MatchingSideEffect> = _sideEffect.asSharedFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
     private val likeRequestsInFlight = mutableSetOf<Long>()
@@ -49,6 +53,18 @@ class MatchingViewModel @Inject constructor(
     init {
         loadPosts()
         loadDestinationOptions()
+    }
+
+    fun refresh() {
+        if (_uiState.value !is UiState.Success || postLoadJob?.isActive == true) return
+        loadPosts(showLoading = false)
+    }
+
+    fun onPullToRefresh() {
+        if (_uiState.value !is UiState.Success) return
+        searchJob?.cancel()
+        _isRefreshing.value = true
+        loadPosts(showLoading = false).invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onNotificationClick() {
@@ -154,9 +170,9 @@ class MatchingViewModel @Inject constructor(
         }
     }
 
-    private fun loadPosts(append: Boolean = false, showLoading: Boolean = true) {
+    private fun loadPosts(append: Boolean = false, showLoading: Boolean = true): Job {
         postLoadJob?.cancel()
-        postLoadJob = viewModelScope.launch {
+        return viewModelScope.launch {
             val likeRevisionAtRequest = likeRevision
             val current = (_uiState.value as? UiState.Success)?.data ?: MatchingUiState()
             if (append) {
@@ -204,7 +220,7 @@ class MatchingViewModel @Inject constructor(
             } catch (exception: Exception) {
                 if (showLoading || append) _uiState.value = UiState.Failure
             }
-        }
+        }.also { postLoadJob = it }
     }
 
     private fun String.toSortCode() = when (this) { "조회순" -> "VIEW"; "좋아요순" -> "LIKE"; else -> "LATEST" }

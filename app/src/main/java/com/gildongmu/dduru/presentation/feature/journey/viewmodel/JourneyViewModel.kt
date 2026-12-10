@@ -33,9 +33,18 @@ class JourneyViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState<JourneyUiState>>(UiState.Loading)
     val uiState: StateFlow<UiState<JourneyUiState>> = _uiState.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var isLoading = false
 
     init {
+        refreshMyJourneys()
+    }
+
+    fun onPullToRefresh() {
+        if (isLoading) return
+        _isRefreshing.value = true
         refreshMyJourneys()
     }
 
@@ -52,9 +61,11 @@ class JourneyViewModel @Inject constructor(
                         "나의 여정 조회 성공: 진행 중 ${journeys.activeJourneys.size}개, 완료 ${journeys.completedJourneys.size}개"
                     )
                     val state = journeys.toUiState()
-                    val firstJourney = state.ongoingJourneys.firstOrNull()
-                    _uiState.value = UiState.Success(state.copy(selectedJourneyId = firstJourney?.id))
-                    firstJourney?.let(::loadJourneyOverview)
+                    val previousSelectedId = (_uiState.value as? UiState.Success)?.data?.selectedJourneyId
+                    val selectedJourney = state.ongoingJourneys.firstOrNull { it.id == previousSelectedId }
+                        ?: state.ongoingJourneys.firstOrNull()
+                    _uiState.value = UiState.Success(state.copy(selectedJourneyId = selectedJourney?.id))
+                    selectedJourney?.let(::loadJourneyOverview)
                 },
                 onFailure = { throwable ->
                     Log.e(TAG, "나의 여정 조회 실패", throwable)
@@ -62,6 +73,7 @@ class JourneyViewModel @Inject constructor(
                 }
             )
             isLoading = false
+            _isRefreshing.value = false
         }
     }
 
