@@ -34,6 +34,7 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyCard
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyEmptyCard
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyNewsSection
@@ -62,6 +63,7 @@ fun JourneyRoute(
     viewModel: JourneyViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.refreshMyJourneys()
@@ -88,7 +90,9 @@ fun JourneyRoute(
                 onNewsClick = onNewsClick,
                 onPastJourneyAllClick = onPastJourneyAllClick,
                 onPastJourneyClick = onPastJourneyClick,
-                modifier = modifier
+                modifier = modifier,
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::onPullToRefresh
             )
         }
     }
@@ -111,7 +115,9 @@ private fun JourneyScreen(
     onNewsClick: (Long) -> Unit,
     onPastJourneyAllClick: () -> Unit,
     onPastJourneyClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier.background(DduruTheme.colors.gray50),
@@ -123,111 +129,117 @@ private fun JourneyScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        DduruPullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(32.dp)
+                .padding(innerPadding)
         ) {
-            item {
-                JourneySection(
-                    title = "참여 중인 여정",
-                    count = uiState.ongoingJourneys.size,
-                    countColor = DduruTheme.colors.gray600
-                ) {
-                    if (uiState.ongoingJourneys.isEmpty()) {
-                        JourneyEmptyCard(
-                            onExploreClick = onExploreClick,
-                            onCreateJourneyClick = onCreateJourneyClick
-                        )
-                    } else {
-                        val pagerState = rememberPagerState(
-                            pageCount = { uiState.ongoingJourneys.size }
-                        )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(32.dp)
+            ) {
+                item {
+                    JourneySection(
+                        title = "참여 중인 여정",
+                        count = uiState.ongoingJourneys.size,
+                        countColor = DduruTheme.colors.gray600
+                    ) {
+                        if (uiState.ongoingJourneys.isEmpty()) {
+                            JourneyEmptyCard(
+                                onExploreClick = onExploreClick,
+                                onCreateJourneyClick = onCreateJourneyClick
+                            )
+                        } else {
+                            val pagerState = rememberPagerState(
+                                pageCount = { uiState.ongoingJourneys.size }
+                            )
 
-                        LaunchedEffect(pagerState.currentPage, uiState.ongoingJourneys) {
-                            uiState.ongoingJourneys.getOrNull(pagerState.currentPage)
-                                ?.let { onJourneySelected(it.id) }
+                            LaunchedEffect(pagerState.currentPage, uiState.ongoingJourneys) {
+                                uiState.ongoingJourneys.getOrNull(pagerState.currentPage)
+                                    ?.let { onJourneySelected(it.id) }
+                            }
+
+                            HorizontalPager(
+                                state = pagerState,
+                                contentPadding = PaddingValues(end = 32.dp),
+                                pageSpacing = 8.dp,
+                                key = { page -> uiState.ongoingJourneys[page].id }
+                            ) { page ->
+                                val journey = uiState.ongoingJourneys[page]
+
+                                JourneyCard(
+                                    imageUrl = journey.imageUrl,
+                                    dDay = journey.dDay,
+                                    title = journey.title,
+                                    period = journey.period,
+                                    memberCount = journey.memberCount,
+                                    remainingTodoCount = journey.remainingTodoCount,
+                                    newNewsCount = journey.newNewsCount,
+                                    onJourneyClick = { onJourneyClick(journey.id) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
+                    }
+                }
 
-                        HorizontalPager(
-                            state = pagerState,
-                            contentPadding = PaddingValues(end = 32.dp),
-                            pageSpacing = 8.dp,
-                            key = { page -> uiState.ongoingJourneys[page].id }
-                        ) { page ->
-                            val journey = uiState.ongoingJourneys[page]
+                // TODO API 연동 전까지 나의 여정 메인의 할 일 섹션은 노출하지 않습니다.
 
-                            JourneyCard(
-                                imageUrl = journey.imageUrl,
-                                dDay = journey.dDay,
-                                title = journey.title,
-                                period = journey.period,
-                                memberCount = journey.memberCount,
-                                remainingTodoCount = journey.remainingTodoCount,
-                                newNewsCount = journey.newNewsCount,
-                                onJourneyClick = { onJourneyClick(journey.id) },
-                                modifier = Modifier.fillMaxWidth()
+                if (uiState.ongoingJourneys.isNotEmpty() && uiState.scheduleDays.isNotEmpty()) {
+                    item {
+                        JourneySection(
+                            title = "다가오는 일정",
+                            onAllClick = { uiState.selectedJourneyId?.let(onScheduleAllClick) }
+                        ) {
+                            JourneySchedule(
+                                days = uiState.scheduleDays,
+                                selectedDay = uiState.selectedScheduleDay,
+                                dDayText = uiState.scheduleDDayText,
+                                schedules = uiState.schedules,
+                                onDayClick = onScheduleDayClick
                             )
                         }
                     }
                 }
-            }
 
-            // TODO API 연동 전까지 나의 여정 메인의 할 일 섹션은 노출하지 않습니다.
-
-            if (uiState.ongoingJourneys.isNotEmpty() && uiState.scheduleDays.isNotEmpty()) {
-                item {
-                    JourneySection(
-                        title = "다가오는 일정",
-                        onAllClick = { uiState.selectedJourneyId?.let(onScheduleAllClick) }
-                    ) {
-                        JourneySchedule(
-                            days = uiState.scheduleDays,
-                            selectedDay = uiState.selectedScheduleDay,
-                            dDayText = uiState.scheduleDDayText,
-                            schedules = uiState.schedules,
-                            onDayClick = onScheduleDayClick
-                        )
+                if (uiState.news.isNotEmpty()) {
+                    item {
+                        JourneySection(
+                            title = "새 소식",
+                            // 기획 확정 전까지 새소식 개수는 노출하지 않습니다.
+                            onAllClick = { uiState.selectedJourneyId?.let(onNewsAllClick) }
+                        ) {
+                            JourneyNewsSection(
+                                news = uiState.news.take(MAX_VISIBLE_NEWS_COUNT),
+                                onNewsClick = onNewsClick
+                            )
+                        }
                     }
                 }
-            }
 
-            if (uiState.news.isNotEmpty()) {
-                item {
-                    JourneySection(
-                        title = "새 소식",
-                        // 기획 확정 전까지 새소식 개수는 노출하지 않습니다.
-                        onAllClick = { uiState.selectedJourneyId?.let(onNewsAllClick) }
-                    ) {
-                        JourneyNewsSection(
-                            news = uiState.news.take(MAX_VISIBLE_NEWS_COUNT),
-                            onNewsClick = onNewsClick
-                        )
-                    }
-                }
-            }
-
-            if (uiState.pastJourneys.isNotEmpty()) {
-                item {
-                    JourneySection(
-                        title = "지난 여정 기록",
-                        count = uiState.pastJourneys.size,
-                        countColor = DduruTheme.colors.gray600,
-                        onAllClick = onPastJourneyAllClick
-                    ) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(uiState.pastJourneys, key = { it.id }) { journey ->
-                                PastJourneyCard(
-                                    id = journey.id,
-                                    title = journey.title,
-                                    location = journey.location,
-                                    date = journey.date,
-                                    imageUrl = journey.imageUrl,
-                                    memberImageUrls = journey.memberImageUrls,
-                                    onClick = onPastJourneyClick
-                                )
+                if (uiState.pastJourneys.isNotEmpty()) {
+                    item {
+                        JourneySection(
+                            title = "지난 여정 기록",
+                            count = uiState.pastJourneys.size,
+                            countColor = DduruTheme.colors.gray600,
+                            onAllClick = onPastJourneyAllClick
+                        ) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(uiState.pastJourneys, key = { it.id }) { journey ->
+                                    PastJourneyCard(
+                                        id = journey.id,
+                                        title = journey.title,
+                                        location = journey.location,
+                                        date = journey.date,
+                                        imageUrl = journey.imageUrl,
+                                        memberImageUrls = journey.memberImageUrls,
+                                        onClick = onPastJourneyClick
+                                    )
+                                }
                             }
                         }
                     }

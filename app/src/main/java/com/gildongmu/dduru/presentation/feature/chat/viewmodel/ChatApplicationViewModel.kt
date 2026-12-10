@@ -13,6 +13,7 @@ import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatApplicationUiSt
 import com.gildongmu.dduru.presentation.feature.chat.uistate.SentApplicationStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,8 +35,19 @@ class ChatApplicationViewModel @Inject constructor(
 
     private var roomIdCache: Map<String, Long> = emptyMap()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private var loadJob: Job? = null
+
     init {
         loadMyParticipations()
+    }
+
+    fun onPullToRefresh() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        loadMyParticipations(showLoading = false).invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onCancelClick(participationId: String) {
@@ -53,9 +65,10 @@ class ChatApplicationViewModel @Inject constructor(
         }
     }
 
-    fun loadMyParticipations() {
-        viewModelScope.launch {
-            _uiState.value = UiState.Loading
+    fun loadMyParticipations(showLoading: Boolean = true): Job {
+        loadJob?.cancel()
+        return viewModelScope.launch {
+            if (showLoading) _uiState.value = UiState.Loading
             participationRepository.getMyParticipations()
                 .onSuccess { list ->
                     roomIdCache = list.associate { item ->
@@ -92,8 +105,8 @@ class ChatApplicationViewModel @Inject constructor(
                     _uiState.value = UiState.Success(ChatApplicationUiState(sections = sections))
                 }
                 .onFailure {
-                    _uiState.value = UiState.Failure
+                    if (showLoading) _uiState.value = UiState.Failure
                 }
-        }
+        }.also { loadJob = it }
     }
 }

@@ -21,6 +21,7 @@ import com.gildongmu.dduru.presentation.feature.chat.util.toPreviewText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,12 @@ class ChatMainViewModel @Inject constructor(
     private val _sideEffect = MutableSharedFlow<ChatMainSideEffect>()
     val sideEffect: SharedFlow<ChatMainSideEffect> = _sideEffect.asSharedFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var selectedSort: ChatSortOption = ChatSortOption.ALL
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
 
     init {
         loadChatRooms()
@@ -70,7 +76,8 @@ class ChatMainViewModel @Inject constructor(
     fun loadMoreChatRooms() {
         val current = (_uiState.value as? UiState.Success)?.data ?: return
         if (!current.hasNext || current.nextCursor == null) return
-        viewModelScope.launch {
+        if (loadJob?.isActive == true || loadMoreJob?.isActive == true) return
+        loadMoreJob = viewModelScope.launch {
             chatRoomRepository.getChatRooms(roomType = selectedSort.name, cursor = current.nextCursor)
                 .onSuccess { result ->
                     val latest = (_uiState.value as? UiState.Success)?.data ?: current
@@ -87,8 +94,16 @@ class ChatMainViewModel @Inject constructor(
         }
     }
 
+    fun onPullToRefresh() {
+        _isRefreshing.value = true
+        loadChatRooms()
+        loadJob?.invokeOnCompletion { _isRefreshing.value = false }
+    }
+
     fun loadChatRooms() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadMoreJob?.cancel()
+        loadJob = viewModelScope.launch {
             if (_uiState.value !is UiState.Success) _uiState.value = UiState.Loading
             chatRoomRepository.getChatRooms(roomType = selectedSort.name)
                 .onSuccess { result ->

@@ -17,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,8 +36,24 @@ class HomeViewModel @Inject constructor(
     private val _sideEffect = MutableSharedFlow<HomeSideEffect>()
     val sideEffect: SharedFlow<HomeSideEffect> = _sideEffect.asSharedFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private var loadJob: Job? = null
+
     init {
         loadHome()
+    }
+
+    fun refresh() {
+        if (loadJob?.isActive == true || _uiState.value !is UiState.Success) return
+        loadHome()
+    }
+
+    fun onPullToRefresh() {
+        if (loadJob?.isActive == true) return
+        _isRefreshing.value = true
+        loadHome().invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onNotificationClick() {
@@ -140,15 +157,16 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun loadHome() {
-        viewModelScope.launch {
+    private fun loadHome(): Job {
+        return viewModelScope.launch {
+            val currentState = (_uiState.value as? UiState.Success)?.data
             val initialConfig = homeRepository.getHomeInitialConfig()
                 .getOrElse {
-                    _uiState.value = UiState.Failure
+                    if (currentState == null) _uiState.value = UiState.Failure
                     return@launch
                 }
 
-            var nextState = HomeUiState.fake
+            var nextState = currentState ?: HomeUiState.fake
 
             if (initialConfig.isSectionEnabled(SECTION_UPCOMING_TRIP)) {
                 homeRepository.getHomeUpcomingTrip()
@@ -163,10 +181,12 @@ class HomeViewModel @Inject constructor(
             }
 
             if (initialConfig.isSectionEnabled(SECTION_MATE_RECOMMENDATIONS)) {
-                homeRepository.getHomeMateRecommendations()
-                    .onSuccess { mateRecommendations ->
-                        nextState = nextState.applyMateRecommendations(mateRecommendations)
-                    }
+                if (currentState == null) {
+                    homeRepository.getHomeMateRecommendations()
+                        .onSuccess { mateRecommendations ->
+                            nextState = nextState.applyMateRecommendations(mateRecommendations)
+                        }
+                }
             } else {
                 nextState = nextState.copy(aiMatchingCard = null)
             }
@@ -223,8 +243,19 @@ class HomeViewModel @Inject constructor(
                 nextState = nextState.copy(sameAgeCompanions = emptyList())
             }
 
-            _uiState.value = UiState.Success(nextState)
-        }
+            val latestState = (_uiState.value as? UiState.Success)?.data
+            _uiState.value = UiState.Success(
+                latestState?.copy(
+                    upcomingTrip = nextState.upcomingTrip,
+                    popularDestinations = nextState.popularDestinations,
+                    popularDestinationUpdatedText = nextState.popularDestinationUpdatedText,
+                    aiMatchingCard = latestState.aiMatchingCard.takeIf { nextState.aiMatchingCard != null },
+                    superHosts = nextState.superHosts,
+                    sameDestinationCompanions = nextState.sameDestinationCompanions,
+                    sameAgeCompanions = nextState.sameAgeCompanions
+                ) ?: nextState
+            )
+        }.also { loadJob = it }
     }
 
     private fun updateAiMatchingUsedCount() {

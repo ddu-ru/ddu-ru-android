@@ -15,6 +15,7 @@ import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatRequestUiState
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ReceivedApplicationStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,8 +35,19 @@ class ChatRequestViewModel @Inject constructor(
     private val _sideEffect = MutableSharedFlow<ChatRequestSideEffect>()
     val sideEffect: SharedFlow<ChatRequestSideEffect> = _sideEffect.asSharedFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private var loadJob: Job? = null
+
     init {
         loadParticipations()
+    }
+
+    fun onPullToRefresh() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        loadParticipations(showLoading = false).invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onContactClick(participationId: String) {
@@ -111,10 +123,12 @@ class ChatRequestViewModel @Inject constructor(
 
     fun loadParticipations(
         showConfirmedDialog: Boolean = false,
-        confirmedGroupRoomId: Long? = null
-    ) {
-        viewModelScope.launch {
-            _uiState.value = UiState.Loading
+        confirmedGroupRoomId: Long? = null,
+        showLoading: Boolean = true
+    ): Job {
+        loadJob?.cancel()
+        return viewModelScope.launch {
+            if (showLoading) _uiState.value = UiState.Loading
             participationRepository.getParticipations()
                 .onSuccess { list ->
                     val items = list.map { item ->
@@ -152,8 +166,8 @@ class ChatRequestViewModel @Inject constructor(
                     )
                 }
                 .onFailure {
-                    _uiState.value = UiState.Failure
+                    if (showLoading) _uiState.value = UiState.Failure
                 }
-        }
+        }.also { loadJob = it }
     }
 }
