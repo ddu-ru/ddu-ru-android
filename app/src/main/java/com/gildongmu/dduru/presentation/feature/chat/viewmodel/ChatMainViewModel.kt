@@ -54,6 +54,7 @@ class ChatMainViewModel @Inject constructor(
 
     private var selectedSort: ChatSortOption = ChatSortOption.ALL
     private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
 
     init {
         loadChatRooms()
@@ -75,7 +76,8 @@ class ChatMainViewModel @Inject constructor(
     fun loadMoreChatRooms() {
         val current = (_uiState.value as? UiState.Success)?.data ?: return
         if (!current.hasNext || current.nextCursor == null) return
-        viewModelScope.launch {
+        if (loadJob?.isActive == true || loadMoreJob?.isActive == true) return
+        loadMoreJob = viewModelScope.launch {
             chatRoomRepository.getChatRooms(roomType = selectedSort.name, cursor = current.nextCursor)
                 .onSuccess { result ->
                     val latest = (_uiState.value as? UiState.Success)?.data ?: current
@@ -99,6 +101,8 @@ class ChatMainViewModel @Inject constructor(
     }
 
     fun loadChatRooms() {
+        loadJob?.cancel()
+        loadMoreJob?.cancel()
         loadJob = viewModelScope.launch {
             if (_uiState.value !is UiState.Success) _uiState.value = UiState.Loading
             chatRoomRepository.getChatRooms(roomType = selectedSort.name)

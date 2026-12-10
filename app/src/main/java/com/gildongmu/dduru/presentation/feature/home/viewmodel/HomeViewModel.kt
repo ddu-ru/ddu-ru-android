@@ -243,7 +243,18 @@ class HomeViewModel @Inject constructor(
                 nextState = nextState.copy(sameAgeCompanions = emptyList())
             }
 
-            _uiState.value = UiState.Success(nextState)
+            val latestState = (_uiState.value as? UiState.Success)?.data
+            _uiState.value = UiState.Success(
+                latestState?.copy(
+                    upcomingTrip = nextState.upcomingTrip,
+                    popularDestinations = nextState.popularDestinations,
+                    popularDestinationUpdatedText = nextState.popularDestinationUpdatedText,
+                    aiMatchingCard = latestState.aiMatchingCard.takeIf { nextState.aiMatchingCard != null },
+                    superHosts = nextState.superHosts,
+                    sameDestinationCompanions = nextState.sameDestinationCompanions,
+                    sameAgeCompanions = nextState.sameAgeCompanions
+                ) ?: nextState
+            )
         }.also { loadJob = it }
     }
 

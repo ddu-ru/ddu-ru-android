@@ -103,7 +103,7 @@ class MatchingViewModel @Inject constructor(
 
     fun loadMorePosts() {
         val state = (_uiState.value as? UiState.Success)?.data ?: return
-        if (!state.hasNext || state.isLoadingMore) return
+        if (!state.hasNext || state.isLoadingMore || postLoadJob?.isActive == true) return
         loadPosts(append = true)
     }
 
@@ -172,6 +172,7 @@ class MatchingViewModel @Inject constructor(
 
     private fun loadPosts(append: Boolean = false, showLoading: Boolean = true): Job {
         postLoadJob?.cancel()
+        if (!append) updateMatchingUiState { copy(isLoadingMore = false) }
         return viewModelScope.launch {
             val likeRevisionAtRequest = likeRevision
             val current = (_uiState.value as? UiState.Success)?.data ?: MatchingUiState()

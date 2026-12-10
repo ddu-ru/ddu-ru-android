@@ -19,6 +19,7 @@ import com.gildongmu.dduru.presentation.feature.journey.state.OngoingJourneyUiSt
 import com.gildongmu.dduru.presentation.feature.journey.state.PastJourneyUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,11 +62,26 @@ class JourneyViewModel @Inject constructor(
                         "나의 여정 조회 성공: 진행 중 ${journeys.activeJourneys.size}개, 완료 ${journeys.completedJourneys.size}개"
                     )
                     val state = journeys.toUiState()
-                    val previousSelectedId = (_uiState.value as? UiState.Success)?.data?.selectedJourneyId
+                    val previousState = (_uiState.value as? UiState.Success)?.data
+                    val previousSelectedId = previousState?.selectedJourneyId
                     val selectedJourney = state.ongoingJourneys.firstOrNull { it.id == previousSelectedId }
                         ?: state.ongoingJourneys.firstOrNull()
-                    _uiState.value = UiState.Success(state.copy(selectedJourneyId = selectedJourney?.id))
-                    selectedJourney?.let(::loadJourneyOverview)
+                    _uiState.value = UiState.Success(
+                        if (previousState != null && selectedJourney?.id == previousSelectedId) {
+                            state.copy(
+                                selectedJourneyId = previousSelectedId,
+                                scheduleDays = previousState.scheduleDays,
+                                selectedScheduleDay = previousState.selectedScheduleDay,
+                                scheduleDDayText = previousState.scheduleDDayText,
+                                schedules = previousState.schedules,
+                                schedulesByDay = previousState.schedulesByDay,
+                                news = previousState.news
+                            )
+                        } else {
+                            state.copy(selectedJourneyId = selectedJourney?.id)
+                        }
+                    )
+                    selectedJourney?.let(::loadJourneyOverview)?.join()
                 },
                 onFailure = { throwable ->
                     Log.e(TAG, "나의 여정 조회 실패", throwable)
@@ -108,12 +124,20 @@ class JourneyViewModel @Inject constructor(
         val currentState = (_uiState.value as? UiState.Success)?.data ?: return
         if (currentState.selectedJourneyId == journeyId) return
         val journey = currentState.ongoingJourneys.find { it.id == journeyId } ?: return
-        _uiState.value = UiState.Success(currentState.copy(selectedJourneyId = journeyId))
+        _uiState.value = UiState.Success(
+            currentState.copy(
+                selectedJourneyId = journeyId,
+                scheduleDays = emptyList(),
+                schedules = emptyList(),
+                schedulesByDay = emptyMap(),
+                news = emptyList()
+            )
+        )
         loadJourneyOverview(journey)
     }
 
-    private fun loadJourneyOverview(journey: OngoingJourneyUiState) {
-        viewModelScope.launch {
+    private fun loadJourneyOverview(journey: OngoingJourneyUiState): Job {
+        return viewModelScope.launch {
             val (scheduleResult, postResult) = coroutineScope {
                 val schedules = async { journeyRepository.getJourneySchedules(journey.id) }
                 val posts = async { journeyPostRepository.getJourneyPosts(journey.id, size = 3) }
@@ -123,7 +147,7 @@ class JourneyViewModel @Inject constructor(
             if (currentState.selectedJourneyId != journey.id) return@launch
 
             val scheduleList = scheduleResult.getOrNull()
-            val news = postResult.getOrNull()?.posts.orEmpty().take(3).map {
+            val news = postResult.getOrNull()?.posts?.take(3)?.map {
                 JourneyNewsItemUiState(
                     id = it.journeyPostId,
                     title = it.content,
@@ -132,21 +156,28 @@ class JourneyViewModel @Inject constructor(
                     isUnread = false
                 )
             }
-            val selectedDay = scheduleList?.days?.firstOrNull()?.day ?: 1
-            val schedulesByDay = scheduleList?.days.orEmpty().associate { day ->
-                day.day to day.schedules.map { it.toUiState() }
+            val scheduleState = if (scheduleList == null) {
+                currentState
+            } else {
+                val schedulesByDay = scheduleList.days.associate { day ->
+                    day.day to day.schedules.map { it.toUiState() }
+                }
+                val selectedDay = currentState.selectedScheduleDay.takeIf { it in schedulesByDay }
+                    ?: scheduleList.days.firstOrNull()?.day ?: 1
+                currentState.copy(
+                    scheduleDays = scheduleList.days.map(JourneyScheduleDay::toUiState),
+                    selectedScheduleDay = selectedDay,
+                    schedules = schedulesByDay[selectedDay].orEmpty(),
+                    schedulesByDay = schedulesByDay
+                )
             }
             _uiState.value = UiState.Success(
-                currentState.copy(
+                scheduleState.copy(
                     selectedJourneyId = journey.id,
-                    scheduleDays = scheduleList?.days.orEmpty().map(JourneyScheduleDay::toUiState),
-                    selectedScheduleDay = selectedDay,
                     scheduleDDayText = journey.dDay,
-                    schedules = schedulesByDay[selectedDay].orEmpty(),
-                    schedulesByDay = schedulesByDay,
-                    news = news,
+                    news = news ?: currentState.news,
                     ongoingJourneys = currentState.ongoingJourneys.map {
-                        if (it.id == journey.id) it.copy(newNewsCount = news.size) else it
+                        if (it.id == journey.id && news != null) it.copy(newNewsCount = news.size) else it
                     }
                 )
             )

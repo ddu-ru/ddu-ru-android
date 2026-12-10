@@ -38,6 +38,8 @@ class ChatApplicationViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
         loadMyParticipations()
     }
@@ -64,6 +66,7 @@ class ChatApplicationViewModel @Inject constructor(
     }
 
     fun loadMyParticipations(showLoading: Boolean = true): Job {
+        loadJob?.cancel()
         return viewModelScope.launch {
             if (showLoading) _uiState.value = UiState.Loading
             participationRepository.getMyParticipations()
@@ -104,6 +107,6 @@ class ChatApplicationViewModel @Inject constructor(
                 .onFailure {
                     if (showLoading) _uiState.value = UiState.Failure
                 }
-        }
+        }.also { loadJob = it }
     }
 }
