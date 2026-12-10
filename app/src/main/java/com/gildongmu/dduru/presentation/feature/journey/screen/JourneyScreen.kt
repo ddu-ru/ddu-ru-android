@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -34,11 +35,11 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruMainTopBar
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyCard
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyEmptyCard
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyNewsSection
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneySchedule
-import com.gildongmu.dduru.presentation.feature.journey.component.JourneyTopBar
 import com.gildongmu.dduru.presentation.feature.journey.component.PastJourneyCard
 import com.gildongmu.dduru.presentation.feature.journey.state.JourneyUiState
 import com.gildongmu.dduru.presentation.feature.journey.state.journeyPreviewUiState
@@ -117,9 +118,13 @@ private fun JourneyScreen(
         modifier = modifier.background(DduruTheme.colors.gray50),
         containerColor = DduruTheme.colors.gray50,
         topBar = {
-            JourneyTopBar(
-                onNotificationClick = onNotificationClick,
-                onMoreClick = onMoreClick
+            DduruMainTopBar(
+                title = "나의 여정",
+                onFirstActionClick = onNotificationClick,
+                onSecondActionClick = onMoreClick,
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp)
             )
         }
     ) { innerPadding ->

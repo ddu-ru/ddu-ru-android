@@ -29,8 +29,8 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruMainTopBar
 import com.gildongmu.dduru.presentation.feature.home.component.AiMatchingSection
-import com.gildongmu.dduru.presentation.feature.home.component.HomeHeader
 import com.gildongmu.dduru.presentation.feature.home.component.HomeRealtimePopularDestinationSection
 import com.gildongmu.dduru.presentation.feature.home.component.HomeSuperHostSection
 import com.gildongmu.dduru.presentation.feature.home.component.TravelCompanionSection
@@ -133,9 +133,10 @@ private fun HomeScreen(
         Column(
             modifier = Modifier
         ) {
-            HomeHeader(
-                onNotificationClick = onNotificationClick,
-                onMenuClick = onMenuClick
+            DduruMainTopBar(
+                title = null,
+                onFirstActionClick = onNotificationClick,
+                onSecondActionClick = onMenuClick
             )
 
             Spacer(modifier = Modifier.height(34.dp))
