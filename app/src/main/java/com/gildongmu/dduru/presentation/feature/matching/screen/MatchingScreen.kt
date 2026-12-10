@@ -26,13 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruMainTopBar
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingFilterBottomSheet
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingSearchFilterSection
-import com.gildongmu.dduru.presentation.feature.matching.component.MatchingTopHeader
 import com.gildongmu.dduru.presentation.feature.matching.component.MatchingWriteButton
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.MatchingPostListSection
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.MatchingSortBottomSheet
@@ -137,9 +138,12 @@ private fun MatchingScreen(
                     .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MatchingTopHeader(
-                    onNotificationClick = onNotificationClick,
-                    onMenuClick = onMenuClick
+                DduruMainTopBar(
+                    title = "매칭",
+                    onFirstActionClick = onNotificationClick,
+                    onSecondActionClick = onMenuClick,
+                    secondActionIcon = R.drawable.ic_menu,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)
                 )
 
                 MatchingSearchFilterSection(

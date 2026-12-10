@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -27,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,8 +36,8 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.chat.ChatRoomType
+import com.gildongmu.dduru.presentation.component.DduruMainTopBar
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
-import com.gildongmu.dduru.presentation.feature.chat.component.ChatActionBar
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatFilterTab
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatRoomCard
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatSortDropdown
@@ -121,43 +117,17 @@ private fun ChatMainScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_logo),
-                            contentDescription = null,
-                            tint = DduruTheme.colors.primary,
-                            modifier = Modifier
-                                .width(46.dp)
-                                .height(32.dp)
-                        )
-                        VerticalDivider(
-                            color = DduruTheme.colors.gray300,
-                            modifier = Modifier.height(16.dp)
-                        )
-                        Text(
-                            text = "채팅",
-                            style = DduruTheme.typography.H1,
-                            color = DduruTheme.colors.gray500
-                        )
-                    }
-                    ChatActionBar(
-                        onSearchClick = onSearchClick,
-                        onMenuClick = onMenuClick
-                    )
-                }
+                DduruMainTopBar(
+                    title = "채팅",
+                    onFirstActionClick = onSearchClick,
+                    onSecondActionClick = onMenuClick,
+                    firstActionIcon = R.drawable.ic_matching_searching,
+                    secondActionIcon = R.drawable.ic_menu
+                )
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

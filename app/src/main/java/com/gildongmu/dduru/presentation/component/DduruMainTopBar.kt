@@ -1,9 +1,9 @@
-package com.gildongmu.dduru.presentation.feature.journey.component
+package com.gildongmu.dduru.presentation.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,61 +27,63 @@ import com.gildongmu.dduru.core.common.extension.noRippleClickable
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 
 @Composable
-fun JourneyTopBar(
-    onNotificationClick: () -> Unit,
-    onMoreClick: () -> Unit,
-    modifier: Modifier = Modifier
+fun DduruMainTopBar(
+    title: String?,
+    onFirstActionClick: () -> Unit,
+    onSecondActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes firstActionIcon: Int = R.drawable.ic_alram,
+    @DrawableRes secondActionIcon: Int = R.drawable.ic_list
 ) {
-    Column(
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .height(48.dp)
     ) {
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = DduruTheme.colors.primary,
-                    modifier = Modifier
-                        .width(46.dp)
-                        .height(32.dp)
-                )
+            Icon(
+                painter = painterResource(id = R.drawable.ic_logo),
+                contentDescription = null,
+                tint = DduruTheme.colors.primary,
+                modifier = Modifier
+                    .width(46.dp)
+                    .height(32.dp)
+            )
 
+            if (title != null) {
                 VerticalDivider(
                     color = DduruTheme.colors.gray300,
                     modifier = Modifier.height(16.dp)
                 )
 
                 Text(
-                    text = "나의 여정",
+                    text = title,
                     style = DduruTheme.typography.H1,
                     color = DduruTheme.colors.gray500
                 )
             }
-
-            JourneyTopBarActionBar(
-                onNotificationClick = onNotificationClick,
-                onMoreClick = onMoreClick
-            )
         }
+
+        DduruMainTopBarActions(
+            firstActionIcon = firstActionIcon,
+            onFirstActionClick = onFirstActionClick,
+            secondActionIcon = secondActionIcon,
+            onSecondActionClick = onSecondActionClick
+        )
     }
 }
 
 @Composable
-private fun JourneyTopBarActionBar(
-    onNotificationClick: () -> Unit,
-    onMoreClick: () -> Unit,
+private fun DduruMainTopBarActions(
+    @DrawableRes firstActionIcon: Int,
+    onFirstActionClick: () -> Unit,
+    @DrawableRes secondActionIcon: Int,
+    onSecondActionClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(99.dp)
@@ -108,20 +110,19 @@ private fun JourneyTopBarActionBar(
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp)
     ) {
         Icon(
-            painter = painterResource(id = R.drawable.ic_alram),
-            contentDescription = "알림",
+            painter = painterResource(id = firstActionIcon),
+            contentDescription = null,
             modifier = Modifier
                 .size(20.dp)
-                .noRippleClickable(onClick = onNotificationClick),
+                .noRippleClickable(onClick = onFirstActionClick),
             tint = DduruTheme.colors.black
         )
-
         Icon(
-            painter = painterResource(id = R.drawable.ic_list),
-            contentDescription = "더보기",
+            painter = painterResource(id = secondActionIcon),
+            contentDescription = null,
             modifier = Modifier
                 .size(20.dp)
-                .noRippleClickable(onClick = onMoreClick),
+                .noRippleClickable(onClick = onSecondActionClick),
             tint = DduruTheme.colors.black
         )
     }
@@ -129,11 +130,24 @@ private fun JourneyTopBarActionBar(
 
 @Preview(showBackground = true, backgroundColor = 0xFFF8F9FA)
 @Composable
-private fun JourneyTopBarPreview() {
+private fun DduruMainTopBarPreview() {
     DduruTheme {
-        JourneyTopBar(
-            onNotificationClick = {},
-            onMoreClick = {}
+        DduruMainTopBar(
+            title = "마이페이지",
+            onFirstActionClick = {},
+            onSecondActionClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF8F9FA)
+@Composable
+private fun DduruMainTopBarLogoOnlyPreview() {
+    DduruTheme {
+        DduruMainTopBar(
+            title = null,
+            onFirstActionClick = {},
+            onSecondActionClick = {}
         )
     }
 }

@@ -120,6 +120,8 @@ fun MainScreen(
                     }
                     is BottomNavRoute.Journey -> NavEntry(route) {
                         JourneyRoute(
+                            onNotificationClick = onNavigateToHomeNotification,
+                            onMoreClick = onNavigateToHomeMenu,
                             onCreateJourneyClick = onNavigateToMatchingCreatePost,
                             onJourneyClick = { journeyId -> onNavigateToJourneyDetail(journeyId, null) },
                             onScheduleAllClick = { journeyId ->
