@@ -6,6 +6,7 @@ import com.gildongmu.dduru.data.repositoryimpl.ChatRoomRepositoryImpl
 import com.gildongmu.dduru.data.repositoryimpl.FcmTokenRepositoryImpl
 import com.gildongmu.dduru.data.repositoryimpl.MyPageRepositoryImpl
 import com.gildongmu.dduru.data.repositoryimpl.ParticipationRepositoryImpl
+import com.gildongmu.dduru.data.repositoryimpl.PostLikeRepositoryImpl
 import com.gildongmu.dduru.data.repositoryimpl.SurveyRepositoryImpl
 import com.gildongmu.dduru.data.repositoryimpl.home.HomeNotificationRepositoryImpl
 import com.gildongmu.dduru.data.repositoryimpl.home.HomeRepositoryImpl
@@ -21,6 +22,7 @@ import com.gildongmu.dduru.domain.repository.ChatRoomRepository
 import com.gildongmu.dduru.domain.repository.FcmTokenRepository
 import com.gildongmu.dduru.domain.repository.MyPageRepository
 import com.gildongmu.dduru.domain.repository.ParticipationRepository
+import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.domain.repository.SurveyRepository
 import com.gildongmu.dduru.domain.repository.home.HomeNotificationRepository
 import com.gildongmu.dduru.domain.repository.home.HomeRepository
@@ -105,4 +107,10 @@ abstract class RepositoryModule {
     abstract fun bindMyPageRepository(
         myPageRepositoryImpl: MyPageRepositoryImpl
     ): MyPageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPostLikeRepository(
+        impl: PostLikeRepositoryImpl
+    ): PostLikeRepository
 }
