@@ -1,6 +1,7 @@
 package com.gildongmu.dduru.presentation.feature.chat.screen
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +34,7 @@ import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatRequestSectionU
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatRequestUiState
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ReceivedApplicationStatus
 import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatRequestViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 
 @Composable
 fun ChatRequestRoute(
@@ -110,7 +112,10 @@ private fun ChatRequestScreen(
         )
     }
 
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = BottomNavBarHeight)
+    ) {
         uiState.sections.forEach { section ->
             item {
                 ChatSectionHeader(

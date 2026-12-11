@@ -49,7 +49,7 @@ import com.gildongmu.dduru.core.common.extension.rememberDduruHazeState
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import dev.chrisbanes.haze.HazeState
 
-internal val BottomNavBarHeight = 108.dp
+internal val BottomNavBarHeight = 100.dp
 
 @Composable
 fun BottomNavBar(
@@ -58,7 +58,7 @@ fun BottomNavBar(
     onItemClick: (BottomNavRoute) -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
-    floatingBottomPadding: Dp = 24.dp
+    floatingBottomPadding: Dp = 16.dp
 ) {
     Box(
         modifier = modifier

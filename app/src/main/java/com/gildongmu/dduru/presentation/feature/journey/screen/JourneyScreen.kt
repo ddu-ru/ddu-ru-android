@@ -43,6 +43,7 @@ import com.gildongmu.dduru.presentation.feature.journey.component.PastJourneyCar
 import com.gildongmu.dduru.presentation.feature.journey.state.JourneyUiState
 import com.gildongmu.dduru.presentation.feature.journey.state.journeyPreviewUiState
 import com.gildongmu.dduru.presentation.feature.journey.viewmodel.JourneyViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 
 @Composable
 fun JourneyRoute(
@@ -127,7 +128,7 @@ private fun JourneyScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = BottomNavBarHeight),
             verticalArrangement = Arrangement.spacedBy(32.dp)
         ) {
             item {

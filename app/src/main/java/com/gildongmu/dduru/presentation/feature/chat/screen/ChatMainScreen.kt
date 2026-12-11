@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import com.gildongmu.dduru.presentation.feature.chat.effect.ChatMainSideEffect
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatRoomUiModel
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatTab
 import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatMainViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 
 @Composable
 fun ChatMainRoute(
@@ -221,7 +223,8 @@ private fun ChatMainScreen(
                     )
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = BottomNavBarHeight)
                     ) {
                         items(chatRooms, key = { it.id }) { room ->
                             ChatRoomCard(
