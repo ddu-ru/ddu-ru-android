@@ -30,7 +30,6 @@ class PostLikeRepositoryImpl @Inject constructor(
 
     override fun toggleLike(postId: Long, isLiked: Boolean) {
         if (!requestsInFlight.add(postId)) return
-        val previous = _likeStates.value[postId]
         _likeStates.update { it + (postId to PostLikeState(isLiked, version.incrementAndGet())) }
         scope.launch {
             try {
@@ -41,10 +40,9 @@ class PostLikeRepositoryImpl @Inject constructor(
                 } catch (exception: Exception) {
                     false
                 }
-                if (!succeeded) {
-                    _likeStates.update { states ->
-                        states + (postId to PostLikeState(previous?.isLiked ?: !isLiked, version.incrementAndGet()))
-                    }
+                val resultIsLiked = if (succeeded) isLiked else !isLiked
+                _likeStates.update { states ->
+                    states + (postId to PostLikeState(resultIsLiked, version.incrementAndGet()))
                 }
             } finally {
                 requestsInFlight.remove(postId)
