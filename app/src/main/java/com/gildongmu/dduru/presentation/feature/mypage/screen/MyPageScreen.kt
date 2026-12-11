@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,6 +54,7 @@ import com.gildongmu.dduru.presentation.feature.mypage.component.TravelStyleTest
 import com.gildongmu.dduru.presentation.feature.mypage.component.UserInfoRow
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.MyPageUiState
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.MyPageViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -127,7 +131,12 @@ private fun MyPageScreen(
             .fillMaxSize()
             .background(DduruTheme.colors.gray50)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 8.dp,
+            end = 16.dp,
+            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + BottomNavBarHeight
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item { MyPageHeader(onNotificationClick, onMenuClick) }
