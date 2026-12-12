@@ -18,6 +18,7 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.chat.component.ApplicationCard
 import com.gildongmu.dduru.presentation.feature.chat.component.ApplicationCardAction
+import com.gildongmu.dduru.presentation.feature.chat.component.ChatEmptyState
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatSectionHeader
 import com.gildongmu.dduru.presentation.feature.chat.effect.ChatApplicationSideEffect
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatApplicationItemUiState
@@ -29,6 +30,7 @@ import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatApplicationVi
 @Composable
 fun ChatApplicationRoute(
     onNavigateToChatRoom: (Long) -> Unit,
+    onExploreClick: () -> Unit = {},
     viewModel: ChatApplicationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -46,7 +48,8 @@ fun ChatApplicationRoute(
         is UiState.Success -> ChatApplicationScreen(
             uiState = state.data,
             onCancelClick = viewModel::onCancelClick,
-            onEnterClick = viewModel::onEnterClick
+            onEnterClick = viewModel::onEnterClick,
+            onExploreClick = onExploreClick
         )
         is UiState.Failure -> DduruServiceFailureScreen(onRetryClick = viewModel::loadMyParticipations)
         else -> Unit
@@ -58,8 +61,19 @@ private fun ChatApplicationScreen(
     uiState: ChatApplicationUiState,
     onCancelClick: (String) -> Unit,
     onEnterClick: (String) -> Unit,
+    onExploreClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    if (uiState.sections.isEmpty()) {
+        ChatEmptyState(
+            message = "아직 신청한 여행이 없어요.\n마음에 드는 여행에 신청해 보세요!",
+            actionText = "여행 둘러보기",
+            onActionClick = onExploreClick,
+            modifier = modifier.padding(top = 139.dp)
+        )
+        return
+    }
+
     LazyColumn(modifier = modifier.fillMaxSize()) {
         uiState.sections.forEach { section ->
             item {
@@ -165,6 +179,18 @@ private fun ChatApplicationScreenPreview() {
     DduruTheme {
         ChatApplicationScreen(
             uiState = previewUiState,
+            onCancelClick = {},
+            onEnterClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 375, heightDp = 812)
+@Composable
+private fun ChatApplicationScreenEmptyPreview() {
+    DduruTheme {
+        ChatApplicationScreen(
+            uiState = ChatApplicationUiState(),
             onCancelClick = {},
             onEnterClick = {}
         )

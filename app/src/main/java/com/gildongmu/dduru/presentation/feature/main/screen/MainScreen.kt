@@ -115,7 +115,14 @@ fun MainScreen(
                     }
                     is BottomNavRoute.Chat -> NavEntry(route) {
                         ChatMainRoute(
-                            onNavigateToChatRoom = onNavigateToChatRoom
+                            onNavigateToChatRoom = onNavigateToChatRoom,
+                            onNavigateToMatching = {
+                                navigateToBottomRoute(BottomNavRoute.Matching)
+                            },
+                            onNavigateToCreatePost = onNavigateToMatchingCreatePost,
+                            onNavigateToMyPage = {
+                                navigateToBottomRoute(BottomNavRoute.MyPage)
+                            }
                         )
                     }
                     is BottomNavRoute.Journey -> NavEntry(route) {

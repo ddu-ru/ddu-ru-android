@@ -42,6 +42,7 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.chat.ChatRoomType
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatActionBar
+import com.gildongmu.dduru.presentation.feature.chat.component.ChatEmptyState
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatFilterTab
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatRoomCard
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatSortDropdown
@@ -54,6 +55,9 @@ import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatMainViewModel
 @Composable
 fun ChatMainRoute(
     onNavigateToChatRoom: (Long) -> Unit,
+    onNavigateToMatching: () -> Unit = {},
+    onNavigateToCreatePost: () -> Unit = {},
+    onNavigateToMyPage: () -> Unit = {},
     viewModel: ChatMainViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,8 +91,20 @@ fun ChatMainRoute(
             onSearchClick = showNotReady,
             onMenuClick = showNotReady,
             onLoadMore = { viewModel.loadMoreChatRooms() },
-            requestContent = { ChatRequestRoute(onNavigateToChatRoom = onNavigateToChatRoom) },
-            applicationContent = { ChatApplicationRoute(onNavigateToChatRoom = onNavigateToChatRoom) }
+            onExploreClick = onNavigateToMatching,
+            requestContent = {
+                ChatRequestRoute(
+                    onNavigateToChatRoom = onNavigateToChatRoom,
+                    onCreatePostClick = onNavigateToCreatePost,
+                    onMyPostsClick = onNavigateToMyPage
+                )
+            },
+            applicationContent = {
+                ChatApplicationRoute(
+                    onNavigateToChatRoom = onNavigateToChatRoom,
+                    onExploreClick = onNavigateToMatching
+                )
+            }
         )
         is UiState.Failure -> DduruServiceFailureScreen(onRetryClick = viewModel::loadChatRooms)
         else -> Unit
@@ -108,6 +124,7 @@ private fun ChatMainScreen(
     onSearchClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
     onLoadMore: () -> Unit = {},
+    onExploreClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     requestContent: @Composable () -> Unit,
     applicationContent: @Composable () -> Unit
@@ -219,22 +236,31 @@ private fun ChatMainScreen(
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 4.dp)
                     )
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(chatRooms, key = { it.id }) { room ->
-                            ChatRoomCard(
-                                displayName = room.displayName,
-                                postTitle = room.postTitle,
-                                participantCount = room.participantCount,
-                                lastMessagePreview = room.lastMessagePreview,
-                                lastMessageAt = room.lastMessageAt,
-                                unreadCount = room.unreadCount,
-                                roomType = room.roomType,
-                                thumbnailUrl = room.thumbnailUrl,
-                                onClick = { onChatRoomClick(room.id) }
-                            )
+                    if (chatRooms.isEmpty()) {
+                        ChatEmptyState(
+                            message = "아직 시작한 대화가 없어요\n새로운 여행 동행을 만나보세요!",
+                            actionText = "여행 둘러보기",
+                            onActionClick = onExploreClick,
+                            modifier = Modifier.padding(top = 99.dp)
+                        )
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(chatRooms, key = { it.id }) { room ->
+                                ChatRoomCard(
+                                    displayName = room.displayName,
+                                    postTitle = room.postTitle,
+                                    participantCount = room.participantCount,
+                                    lastMessagePreview = room.lastMessagePreview,
+                                    lastMessageAt = room.lastMessageAt,
+                                    unreadCount = room.unreadCount,
+                                    roomType = room.roomType,
+                                    thumbnailUrl = room.thumbnailUrl,
+                                    onClick = { onChatRoomClick(room.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -341,6 +367,20 @@ private fun ChatScreenPrivateSortPreview() {
             applicationUnreadCount = 3,
             initialTab = ChatTab.ALL,
             selectedSort = ChatSortOption.PRIVATE,
+            requestContent = {},
+            applicationContent = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 375, heightDp = 812)
+@Composable
+private fun ChatScreenAllTabEmptyPreview() {
+    DduruTheme {
+        ChatMainScreen(
+            chatRooms = emptyList(),
+            initialTab = ChatTab.ALL,
+            selectedSort = ChatSortOption.ALL,
             requestContent = {},
             applicationContent = {}
         )
