@@ -6,6 +6,8 @@ import com.gildongmu.dduru.core.common.extension.parseDateTime
 import com.gildongmu.dduru.core.common.extension.toRelativeTime
 import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.domain.entity.ParticipationException
+import com.gildongmu.dduru.domain.entity.mypage.MyPagePostFilter
+import com.gildongmu.dduru.domain.repository.MyPageRepository
 import com.gildongmu.dduru.domain.repository.ParticipationRepository
 import com.gildongmu.dduru.presentation.component.DduruErrorToasts
 import com.gildongmu.dduru.presentation.feature.chat.effect.ChatRequestSideEffect
@@ -25,7 +27,8 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ChatRequestViewModel @Inject constructor(
-    private val participationRepository: ParticipationRepository
+    private val participationRepository: ParticipationRepository,
+    private val myPageRepository: MyPageRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState<ChatRequestUiState>>(UiState.Loading)
@@ -143,9 +146,18 @@ class ChatRequestViewModel @Inject constructor(
                         if (waiting.isNotEmpty()) add(ChatRequestSectionUiState("대기중", waiting))
                         if (done.isNotEmpty()) add(ChatRequestSectionUiState("완료", done))
                     }
+                    val hasMyPost = if (sections.isEmpty()) {
+                        myPageRepository.getMyPosts(cursor = null, filter = MyPagePostFilter.ALL)
+                            .getOrNull()
+                            ?.posts
+                            ?.isNotEmpty()
+                    } else {
+                        null
+                    }
                     _uiState.value = UiState.Success(
                         ChatRequestUiState(
                             sections = sections,
+                            hasMyPost = hasMyPost,
                             isConfirmedDialogVisible = showConfirmedDialog,
                             confirmedGroupRoomId = confirmedGroupRoomId
                         )

@@ -22,6 +22,7 @@ data class ChatRequestSectionUiState(
 
 data class ChatRequestUiState(
     val sections: List<ChatRequestSectionUiState> = emptyList(),
+    val hasMyPost: Boolean? = null,
     val isConfirmedDialogVisible: Boolean = false,
     val confirmedGroupRoomId: Long? = null
 )

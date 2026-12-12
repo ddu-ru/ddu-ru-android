@@ -23,6 +23,7 @@ import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.chat.component.ApplicationCard
 import com.gildongmu.dduru.presentation.feature.chat.component.ApplicationCardAction
+import com.gildongmu.dduru.presentation.feature.chat.component.ChatEmptyState
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatSectionHeader
 import com.gildongmu.dduru.presentation.feature.chat.component.ParticipationCard
 import com.gildongmu.dduru.presentation.feature.chat.component.ParticipationDialog
@@ -37,6 +38,8 @@ import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatRequestViewMo
 @Composable
 fun ChatRequestRoute(
     onNavigateToChatRoom: (Long) -> Unit = {},
+    onCreatePostClick: () -> Unit = {},
+    onMyPostsClick: () -> Unit = {},
     viewModel: ChatRequestViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,7 +62,9 @@ fun ChatRequestRoute(
             onRejectConfirm = viewModel::onRejectConfirm,
             onContactClick = viewModel::onContactClick,
             onConfirmedMoveClick = viewModel::onConfirmedMoveClick,
-            onConfirmedDismiss = viewModel::onConfirmedDismiss
+            onConfirmedDismiss = viewModel::onConfirmedDismiss,
+            onCreatePostClick = onCreatePostClick,
+            onMyPostsClick = onMyPostsClick
         )
         is UiState.Failure -> DduruServiceFailureScreen(onRetryClick = { viewModel.loadParticipations() })
         else -> Unit
@@ -74,6 +79,8 @@ private fun ChatRequestScreen(
     onContactClick: (String) -> Unit = {},
     onConfirmedMoveClick: () -> Unit = {},
     onConfirmedDismiss: () -> Unit = {},
+    onCreatePostClick: () -> Unit = {},
+    onMyPostsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var dialogTargetId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -108,6 +115,28 @@ private fun ChatRequestScreen(
             onDismiss = onConfirmedDismiss,
             onConfirm = onConfirmedMoveClick
         )
+    }
+
+    if (uiState.sections.isEmpty()) {
+        when (uiState.hasMyPost) {
+            false -> ChatEmptyState(
+                message = "받은 동행 요청이 없어요.\n여행을 등록하고 새로운 동행을 모집해 보세요!",
+                actionText = "동행 모집하기",
+                onActionClick = onCreatePostClick,
+                modifier = modifier.padding(top = 139.dp)
+            )
+            true -> ChatEmptyState(
+                message = "받은 동행 요청이 없어요.\n새로운 요청은 이곳에서 확인할 수 있어요.",
+                actionText = "내 모집글 보기",
+                onActionClick = onMyPostsClick,
+                modifier = modifier.padding(top = 139.dp)
+            )
+            null -> ChatEmptyState(
+                message = "받은 동행 요청이 없어요.\n새로운 요청은 이곳에서 확인할 수 있어요.",
+                modifier = modifier.padding(top = 139.dp)
+            )
+        }
+        return
     }
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
@@ -239,5 +268,29 @@ private fun ChatRequestScreenDialogPreview() {
                 onConfirm = {}
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 375, heightDp = 812)
+@Composable
+private fun ChatRequestScreenEmptyNoPostPreview() {
+    DduruTheme {
+        ChatRequestScreen(uiState = ChatRequestUiState(hasMyPost = false))
+    }
+}
+
+@Preview(showBackground = true, widthDp = 375, heightDp = 812)
+@Composable
+private fun ChatRequestScreenEmptyHasPostPreview() {
+    DduruTheme {
+        ChatRequestScreen(uiState = ChatRequestUiState(hasMyPost = true))
+    }
+}
+
+@Preview(showBackground = true, widthDp = 375, heightDp = 812)
+@Composable
+private fun ChatRequestScreenEmptyUnknownPreview() {
+    DduruTheme {
+        ChatRequestScreen(uiState = ChatRequestUiState(hasMyPost = null))
     }
 }
