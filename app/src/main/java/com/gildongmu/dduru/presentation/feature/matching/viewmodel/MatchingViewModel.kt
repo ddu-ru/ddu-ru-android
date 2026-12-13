@@ -43,14 +43,41 @@ class MatchingViewModel @Inject constructor(
 
     private val _sideEffect = MutableSharedFlow<MatchingSideEffect>()
     val sideEffect: SharedFlow<MatchingSideEffect> = _sideEffect.asSharedFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
     private var likeVersionAtLoad = 0L
+    private var isInitialized = false
+    private var destinationOptions = emptyList<MatchingDestinationOption>()
 
     init {
-        loadPosts()
-        loadDestinationOptions()
         observeLikeStates()
+    }
+
+    fun initialize(initialDestinationId: Long? = null) {
+        if (isInitialized) return
+        isInitialized = true
+        val initialState = MatchingUiState(
+            filters = MatchingFilterOptions(destinationId = initialDestinationId)
+        )
+        _uiState.value = UiState.Success(initialState)
+        loadDestinationOptions()
+        loadPosts()
+    }
+
+    fun refresh() {
+        if (_uiState.value !is UiState.Success || postLoadJob?.isActive == true) return
+        loadPosts(showLoading = false)
+    }
+
+    fun onPullToRefresh() {
+        if (_uiState.value !is UiState.Success) return
+        searchJob?.cancel()
+        _isRefreshing.value = true
+        loadPosts(showLoading = false).invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onNotificationClick() {
@@ -89,7 +116,7 @@ class MatchingViewModel @Inject constructor(
 
     fun loadMorePosts() {
         val state = (_uiState.value as? UiState.Success)?.data ?: return
-        if (!state.hasNext || state.isLoadingMore) return
+        if (!state.hasNext || state.isLoadingMore || postLoadJob?.isActive == true) return
         loadPosts(append = true)
     }
 
@@ -136,9 +163,10 @@ class MatchingViewModel @Inject constructor(
         }
     }
 
-    private fun loadPosts(append: Boolean = false, showLoading: Boolean = true) {
+    private fun loadPosts(append: Boolean = false, showLoading: Boolean = true): Job {
         postLoadJob?.cancel()
-        postLoadJob = viewModelScope.launch {
+        if (!append) updateMatchingUiState { copy(isLoadingMore = false) }
+        return viewModelScope.launch {
             val likeVersionAtRequest = postLikeRepository.currentVersion
             val current = (_uiState.value as? UiState.Success)?.data ?: MatchingUiState()
             if (append) {
@@ -171,6 +199,7 @@ class MatchingViewModel @Inject constructor(
                     latest.copy(
                         posts = (if (append) latest.posts + responsePosts else responsePosts)
                             .applyLikeStates(postLikeRepository.likeStates.value),
+                        destinationOptions = destinationOptions,
                         nextCursor = data.nextCursor,
                         nextCursorValue = data.nextCursorValue,
                         hasNext = data.hasNext,
@@ -182,7 +211,7 @@ class MatchingViewModel @Inject constructor(
             } catch (exception: Exception) {
                 if (showLoading || append) _uiState.value = UiState.Failure
             }
-        }
+        }.also { postLoadJob = it }
     }
 
     private fun String.toSortCode() = when (this) { "조회순" -> "VIEW"; "좋아요순" -> "LIKE"; else -> "LATEST" }
@@ -191,8 +220,9 @@ class MatchingViewModel @Inject constructor(
         viewModelScope.launch {
             destinationRepository.getPopularDestinations()
                 .onSuccess { destinations ->
+                    destinationOptions = destinations.map { it.toFilterOption() }
                     updateMatchingUiState {
-                        copy(destinationOptions = destinations.map { it.toFilterOption() })
+                        copy(destinationOptions = destinationOptions)
                     }
                 }
         }
