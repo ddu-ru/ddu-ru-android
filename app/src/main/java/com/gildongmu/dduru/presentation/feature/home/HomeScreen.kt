@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -44,6 +47,7 @@ import com.gildongmu.dduru.presentation.feature.home.effect.HomeSideEffect
 import com.gildongmu.dduru.presentation.feature.home.state.HomeDestinationPreferenceState
 import com.gildongmu.dduru.presentation.feature.home.state.HomeUiState
 import com.gildongmu.dduru.presentation.feature.home.viewmodel.HomeViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -181,7 +185,10 @@ private fun HomeScreen(
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 160.dp),
+                    contentPadding = PaddingValues(
+                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                            BottomNavBarHeight
+                    ),
                     verticalArrangement = Arrangement.spacedBy(40.dp)
                 ) {
                     if (uiState.upcomingTrip.hasUpcomingTrip) {
