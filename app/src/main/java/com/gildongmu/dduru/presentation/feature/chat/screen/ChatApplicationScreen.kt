@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.chat.component.ApplicationCard
 import com.gildongmu.dduru.presentation.feature.chat.component.ApplicationCardAction
@@ -32,6 +33,7 @@ fun ChatApplicationRoute(
     viewModel: ChatApplicationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.sideEffect.collect { effect ->
@@ -46,9 +48,11 @@ fun ChatApplicationRoute(
         is UiState.Success -> ChatApplicationScreen(
             uiState = state.data,
             onCancelClick = viewModel::onCancelClick,
-            onEnterClick = viewModel::onEnterClick
+            onEnterClick = viewModel::onEnterClick,
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::onPullToRefresh
         )
-        is UiState.Failure -> DduruServiceFailureScreen(onRetryClick = viewModel::loadMyParticipations)
+        is UiState.Failure -> DduruServiceFailureScreen(onRetryClick = { viewModel.loadMyParticipations() })
         else -> Unit
     }
 }
@@ -58,58 +62,66 @@ private fun ChatApplicationScreen(
     uiState: ChatApplicationUiState,
     onCancelClick: (String) -> Unit,
     onEnterClick: (String) -> Unit,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier = modifier.fillMaxSize()) {
-        uiState.sections.forEach { section ->
-            item {
-                ChatSectionHeader(
-                    title = section.sectionTitle,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).padding(top = 12.dp)
-                )
-            }
-            items(section.items, key = { it.id }) { item ->
-                when (item.status) {
-                    SentApplicationStatus.CONTACTING -> ApplicationCard(
-                        username = item.username,
-                        postTitle = item.postTitle,
-                        time = item.time,
-                        statusLabel = "연락중",
-                        statusBgColor = DduruTheme.colors.secondary,
-                        statusTextColor = DduruTheme.colors.primary,
-                        action = ApplicationCardAction.CANCEL,
-                        onActionClick = { onCancelClick(item.id) }
+    DduruPullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            uiState.sections.forEach { section ->
+                item {
+                    ChatSectionHeader(
+                        title = section.sectionTitle,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).padding(top = 12.dp)
                     )
-                    SentApplicationStatus.WAITING -> ApplicationCard(
-                        username = item.username,
-                        postTitle = item.postTitle,
-                        time = item.time,
-                        statusLabel = "연락 대기중",
-                        statusBgColor = DduruTheme.colors.gray200,
-                        statusTextColor = DduruTheme.colors.gray500,
-                        action = ApplicationCardAction.CANCEL,
-                        onActionClick = { onCancelClick(item.id) }
-                    )
-                    SentApplicationStatus.APPROVED -> ApplicationCard(
-                        username = item.username,
-                        postTitle = item.postTitle,
-                        time = item.time,
-                        statusLabel = "수락됨",
-                        statusBgColor = DduruTheme.colors.acceptGreenBg,
-                        statusTextColor = DduruTheme.colors.acceptGreen,
-                        action = ApplicationCardAction.ENTER,
-                        onActionClick = { onEnterClick(item.id) }
-                    )
-                    SentApplicationStatus.REJECTED -> ApplicationCard(
-                        username = item.username,
-                        postTitle = item.postTitle,
-                        time = item.time,
-                        statusLabel = "거절됨",
-                        statusBgColor = DduruTheme.colors.rejectRedBg,
-                        statusTextColor = DduruTheme.colors.rejectRed,
-                        action = ApplicationCardAction.NONE,
-                        onActionClick = {}
-                    )
+                }
+                items(section.items, key = { it.id }) { item ->
+                    when (item.status) {
+                        SentApplicationStatus.CONTACTING -> ApplicationCard(
+                            username = item.username,
+                            postTitle = item.postTitle,
+                            time = item.time,
+                            statusLabel = "연락중",
+                            statusBgColor = DduruTheme.colors.secondary,
+                            statusTextColor = DduruTheme.colors.primary,
+                            action = ApplicationCardAction.CANCEL,
+                            onActionClick = { onCancelClick(item.id) }
+                        )
+                        SentApplicationStatus.WAITING -> ApplicationCard(
+                            username = item.username,
+                            postTitle = item.postTitle,
+                            time = item.time,
+                            statusLabel = "연락 대기중",
+                            statusBgColor = DduruTheme.colors.gray200,
+                            statusTextColor = DduruTheme.colors.gray500,
+                            action = ApplicationCardAction.CANCEL,
+                            onActionClick = { onCancelClick(item.id) }
+                        )
+                        SentApplicationStatus.APPROVED -> ApplicationCard(
+                            username = item.username,
+                            postTitle = item.postTitle,
+                            time = item.time,
+                            statusLabel = "수락됨",
+                            statusBgColor = DduruTheme.colors.acceptGreenBg,
+                            statusTextColor = DduruTheme.colors.acceptGreen,
+                            action = ApplicationCardAction.ENTER,
+                            onActionClick = { onEnterClick(item.id) }
+                        )
+                        SentApplicationStatus.REJECTED -> ApplicationCard(
+                            username = item.username,
+                            postTitle = item.postTitle,
+                            time = item.time,
+                            statusLabel = "거절됨",
+                            statusBgColor = DduruTheme.colors.rejectRedBg,
+                            statusTextColor = DduruTheme.colors.rejectRed,
+                            action = ApplicationCardAction.NONE,
+                            onActionClick = {}
+                        )
+                    }
                 }
             }
         }

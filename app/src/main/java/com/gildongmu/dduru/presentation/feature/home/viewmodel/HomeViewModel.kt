@@ -14,6 +14,7 @@ import com.gildongmu.dduru.presentation.feature.home.state.HomeUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,9 +36,25 @@ class HomeViewModel @Inject constructor(
     private val _sideEffect = MutableSharedFlow<HomeSideEffect>()
     val sideEffect: SharedFlow<HomeSideEffect> = _sideEffect.asSharedFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private var loadJob: Job? = null
+
     init {
         loadHome()
         startPopularDestinationTimestampUpdates()
+    }
+
+    fun refresh() {
+        if (loadJob?.isActive == true || _uiState.value !is UiState.Success) return
+        loadHome()
+    }
+
+    fun onPullToRefresh() {
+        if (loadJob?.isActive == true) return
+        _isRefreshing.value = true
+        loadHome().invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onNotificationClick() {
@@ -231,13 +248,31 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun loadHome() {
-        viewModelScope.launch {
-            _uiState.value = UiState.Loading
+    private fun loadHome(): Job {
+        return viewModelScope.launch {
+            val currentState = (_uiState.value as? UiState.Success)?.data
+            if (currentState == null) _uiState.value = UiState.Loading
             homeDataLoader()
-                .onSuccess { _uiState.value = UiState.Success(it) }
-                .onFailure { _uiState.value = UiState.Failure }
-        }
+                .onSuccess { loadedState ->
+                    val latestState = (_uiState.value as? UiState.Success)?.data
+                    _uiState.value = UiState.Success(
+                        latestState?.copy(
+                            upcomingTrip = loadedState.upcomingTrip,
+                            popularDestinations = loadedState.popularDestinations,
+                            popularDestinationUpdatedAt = loadedState.popularDestinationUpdatedAt,
+                            popularDestinationUpdatedText = loadedState.popularDestinationUpdatedText,
+                            surveyState = loadedState.surveyState,
+                            destinationPreferenceState = loadedState.destinationPreferenceState,
+                            superHosts = loadedState.superHosts,
+                            sameDestinationCompanions = loadedState.sameDestinationCompanions,
+                            sameAgeCompanions = loadedState.sameAgeCompanions
+                        ) ?: loadedState
+                    )
+                }
+                .onFailure {
+                    if (currentState == null) _uiState.value = UiState.Failure
+                }
+        }.also { loadJob = it }
     }
 
     private fun updateAiMatchingUsedCount() {

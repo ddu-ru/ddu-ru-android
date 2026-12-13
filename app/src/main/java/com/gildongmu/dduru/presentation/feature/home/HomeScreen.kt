@@ -31,6 +31,7 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.feature.home.component.AiMatchingSection
 import com.gildongmu.dduru.presentation.feature.home.component.HomeHeader
 import com.gildongmu.dduru.presentation.feature.home.component.HomeRealtimePopularDestinationSection
@@ -60,6 +61,11 @@ fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onRetrySurveyStateClick()
@@ -112,7 +118,9 @@ fun HomeRoute(
                 onRetryDestinationPreferenceClick = viewModel::onRetryDestinationPreferenceClick,
                 onCompanionMoreClick = viewModel::onCompanionMoreClick,
                 onCompanionClick = viewModel::onCompanionClick,
-                onCreateTravelRoomClick = viewModel::onCreateTravelRoomClick
+                onCreateTravelRoomClick = viewModel::onCreateTravelRoomClick,
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::onPullToRefresh
             )
         }
     }
@@ -140,7 +148,9 @@ private fun HomeScreen(
     onCompanionMoreClick: () -> Unit,
     onCompanionClick: (Long) -> Unit,
     onCreateTravelRoomClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {}
 ) {
     var isWritingMenuVisible by remember { mutableStateOf(false) }
 
@@ -162,102 +172,108 @@ private fun HomeScreen(
 
             Spacer(modifier = Modifier.height(34.dp))
 
-            LazyColumn(
+            DduruPullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(bottom = 160.dp),
-                verticalArrangement = Arrangement.spacedBy(40.dp)
+                    .weight(1f)
             ) {
-                if (uiState.upcomingTrip.hasUpcomingTrip) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 160.dp),
+                    verticalArrangement = Arrangement.spacedBy(40.dp)
+                ) {
+                    if (uiState.upcomingTrip.hasUpcomingTrip) {
+                        item {
+                            UpcomingTripCard(
+                                title = uiState.upcomingTrip.title,
+                                dateText = uiState.upcomingTrip.dateText,
+                                currentMember = uiState.upcomingTrip.currentMember,
+                                maxMember = uiState.upcomingTrip.maxMember,
+                                dDay = uiState.upcomingTrip.dDay,
+                                taskCount = uiState.upcomingTrip.taskCount,
+                                onUpcomingTripTaskClick = onUpcomingTripTaskClick,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
                     item {
-                        UpcomingTripCard(
-                            title = uiState.upcomingTrip.title,
-                            dateText = uiState.upcomingTrip.dateText,
-                            currentMember = uiState.upcomingTrip.currentMember,
-                            maxMember = uiState.upcomingTrip.maxMember,
-                            dDay = uiState.upcomingTrip.dDay,
-                            taskCount = uiState.upcomingTrip.taskCount,
-                            onUpcomingTripTaskClick = onUpcomingTripTaskClick,
-                            modifier = Modifier.fillMaxWidth()
+                        HomeRealtimePopularDestinationSection(
+                            items = uiState.popularDestinations,
+                            updatedText = uiState.popularDestinationUpdatedText,
+                            isRefreshing = uiState.isPopularDestinationsRefreshing,
+                            refreshFailed = uiState.popularDestinationsRefreshFailed,
+                            onRefreshClick = onRefreshPopularDestinationClick,
+                            onItemClick = { onPopularDestinationClick(it.id) }
                         )
                     }
-                }
 
-                item {
-                    HomeRealtimePopularDestinationSection(
-                        items = uiState.popularDestinations,
-                        updatedText = uiState.popularDestinationUpdatedText,
-                        isRefreshing = uiState.isPopularDestinationsRefreshing,
-                        refreshFailed = uiState.popularDestinationsRefreshFailed,
-                        onRefreshClick = onRefreshPopularDestinationClick,
-                        onItemClick = { onPopularDestinationClick(it.id) }
-                    )
-                }
+                    item {
+                        AiMatchingSection(
+                            matchUsedCount = uiState.aiMatchingUsedCount,
+                            data = uiState.aiMatchingCard,
+                            surveyState = uiState.surveyState,
+                            isEnabled = uiState.isAiMatchingEnabled,
+                            loadFailed = uiState.aiMatchingLoadFailed,
+                            isRefreshing = uiState.isAiMatchingRefreshing,
+                            onPass = onAiMatchingPassClick,
+                            onAccept = onAiMatchingAcceptClick,
+                            onSurveyClick = onTravelStyleSurveyClick,
+                            onRetryClick = onRetrySurveyClick,
+                            onRetryRecommendationClick = onRetryAiMatchingClick,
+                            isRetrying = uiState.isSurveyStateRefreshing
+                        )
+                    }
 
-                item {
-                    AiMatchingSection(
-                        matchUsedCount = uiState.aiMatchingUsedCount,
-                        data = uiState.aiMatchingCard,
-                        surveyState = uiState.surveyState,
-                        isEnabled = uiState.isAiMatchingEnabled,
-                        loadFailed = uiState.aiMatchingLoadFailed,
-                        isRefreshing = uiState.isAiMatchingRefreshing,
-                        onPass = onAiMatchingPassClick,
-                        onAccept = onAiMatchingAcceptClick,
-                        onSurveyClick = onTravelStyleSurveyClick,
-                        onRetryClick = onRetrySurveyClick,
-                        onRetryRecommendationClick = onRetryAiMatchingClick,
-                        isRetrying = uiState.isSurveyStateRefreshing
-                    )
-                }
+                    item {
+                        HomeSuperHostSection(
+                            items = uiState.superHosts,
+                            onMoreClick = onSuperHostMoreClick,
+                            onCardClick = onSuperHostClick,
+                            onLikeClick = onSuperHostLikeClick,
+                            pendingLikeIds = uiState.pendingSuperHostLikeIds
+                        )
+                    }
 
-                item {
-                    HomeSuperHostSection(
-                        items = uiState.superHosts,
-                        onMoreClick = onSuperHostMoreClick,
-                        onCardClick = onSuperHostClick,
-                        onLikeClick = onSuperHostLikeClick,
-                        pendingLikeIds = uiState.pendingSuperHostLikeIds
-                    )
-                }
+                    item {
+                        TravelCompanionSection(
+                            items = uiState.sameDestinationCompanions,
+                            title = "선호하는 여행지가 같은 동행",
+                            onMoreClick = onCompanionMoreClick,
+                            onCardClick = { onCompanionClick(it.id) },
+                            emptyDescription = when (uiState.destinationPreferenceState) {
+                                HomeDestinationPreferenceState.EMPTY -> "선호 여행지를 등록하면 비슷한 취향의 동행을 추천해 드려요."
+                                HomeDestinationPreferenceState.AVAILABLE -> "아직 추천할 동행이 없어요."
+                                HomeDestinationPreferenceState.UNAVAILABLE -> "선호 여행지 정보를 불러오지 못했어요."
+                                HomeDestinationPreferenceState.UNKNOWN -> null
+                            },
+                            emptyActionLabel = when (uiState.destinationPreferenceState) {
+                                HomeDestinationPreferenceState.EMPTY -> "선호 여행지 등록하기"
+                                HomeDestinationPreferenceState.UNAVAILABLE -> "다시 시도"
+                                HomeDestinationPreferenceState.UNKNOWN,
+                                HomeDestinationPreferenceState.AVAILABLE -> null
+                            },
+                            emptyActionIsLoading = uiState.isDestinationPreferenceRefreshing,
+                            onEmptyAction = if (
+                                uiState.destinationPreferenceState == HomeDestinationPreferenceState.EMPTY
+                            ) {
+                                onTravelPreferencesClick
+                            } else {
+                                onRetryDestinationPreferenceClick
+                            }
+                        )
+                    }
 
-                item {
-                    TravelCompanionSection(
-                        items = uiState.sameDestinationCompanions,
-                        title = "선호하는 여행지가 같은 동행",
-                        onMoreClick = onCompanionMoreClick,
-                        onCardClick = { onCompanionClick(it.id) },
-                        emptyDescription = when (uiState.destinationPreferenceState) {
-                            HomeDestinationPreferenceState.EMPTY -> "선호 여행지를 등록하면 비슷한 취향의 동행을 추천해 드려요."
-                            HomeDestinationPreferenceState.AVAILABLE -> "아직 추천할 동행이 없어요."
-                            HomeDestinationPreferenceState.UNAVAILABLE -> "선호 여행지 정보를 불러오지 못했어요."
-                            HomeDestinationPreferenceState.UNKNOWN -> null
-                        },
-                        emptyActionLabel = when (uiState.destinationPreferenceState) {
-                            HomeDestinationPreferenceState.EMPTY -> "선호 여행지 등록하기"
-                            HomeDestinationPreferenceState.UNAVAILABLE -> "다시 시도"
-                            HomeDestinationPreferenceState.UNKNOWN,
-                            HomeDestinationPreferenceState.AVAILABLE -> null
-                        },
-                        emptyActionIsLoading = uiState.isDestinationPreferenceRefreshing,
-                        onEmptyAction = if (
-                            uiState.destinationPreferenceState == HomeDestinationPreferenceState.EMPTY
-                        ) {
-                            onTravelPreferencesClick
-                        } else {
-                            onRetryDestinationPreferenceClick
-                        }
-                    )
-                }
-
-                item {
-                    TravelCompanionSection(
-                        items = uiState.sameAgeCompanions,
-                        title = "나이대가 같은 동행",
-                        onMoreClick = onCompanionMoreClick,
-                        onCardClick = { onCompanionClick(it.id) }
-                    )
+                    item {
+                        TravelCompanionSection(
+                            items = uiState.sameAgeCompanions,
+                            title = "나이대가 같은 동행",
+                            onMoreClick = onCompanionMoreClick,
+                            onCardClick = { onCompanionClick(it.id) }
+                        )
+                    }
                 }
             }
         }
