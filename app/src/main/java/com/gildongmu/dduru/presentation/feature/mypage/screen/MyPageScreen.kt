@@ -38,10 +38,10 @@ import com.gildongmu.dduru.domain.entity.mypage.AvailableDate
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreference
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreferenceType
 import com.gildongmu.dduru.domain.entity.mypage.TravelStyleSummary
+import com.gildongmu.dduru.presentation.component.DduruMainTopBar
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.mypage.component.ActionMenuItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.ActionMenuSection
-import com.gildongmu.dduru.presentation.feature.mypage.component.MyPageHeader
 import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuSection
 import com.gildongmu.dduru.presentation.feature.mypage.component.StatusTagXs
@@ -139,7 +139,13 @@ private fun MyPageScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        item { MyPageHeader(onNotificationClick, onMenuClick) }
+        item {
+            DduruMainTopBar(
+                title = "마이페이지",
+                onFirstActionClick = onNotificationClick,
+                onSecondActionClick = onMenuClick
+            )
+        }
         item {
             MyProfileCard(
                 uiState = uiState,
