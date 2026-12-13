@@ -6,6 +6,8 @@ import com.gildongmu.dduru.core.common.extension.parseDateTime
 import com.gildongmu.dduru.core.common.extension.toRelativeTime
 import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.domain.entity.ParticipationException
+import com.gildongmu.dduru.domain.entity.mypage.MyPagePostFilter
+import com.gildongmu.dduru.domain.repository.MyPageRepository
 import com.gildongmu.dduru.domain.repository.ParticipationRepository
 import com.gildongmu.dduru.presentation.component.DduruErrorToasts
 import com.gildongmu.dduru.presentation.feature.chat.effect.ChatRequestSideEffect
@@ -26,7 +28,8 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ChatRequestViewModel @Inject constructor(
-    private val participationRepository: ParticipationRepository
+    private val participationRepository: ParticipationRepository,
+    private val myPageRepository: MyPageRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState<ChatRequestUiState>>(UiState.Loading)
@@ -121,6 +124,23 @@ class ChatRequestViewModel @Inject constructor(
         )
     }
 
+    fun refreshMyPostState() {
+        val current = (_uiState.value as? UiState.Success)?.data ?: return
+        if (current.sections.isNotEmpty()) return
+        viewModelScope.launch {
+            val hasMyPost = fetchHasMyPost()
+            val latest = (_uiState.value as? UiState.Success)?.data ?: return@launch
+            if (latest.sections.isNotEmpty()) return@launch
+            _uiState.value = UiState.Success(latest.copy(hasMyPost = hasMyPost))
+        }
+    }
+
+    private suspend fun fetchHasMyPost(): Boolean? =
+        myPageRepository.getMyPosts(cursor = null, filter = MyPagePostFilter.ALL)
+            .getOrNull()
+            ?.posts
+            ?.isNotEmpty()
+
     fun loadParticipations(
         showConfirmedDialog: Boolean = false,
         confirmedGroupRoomId: Long? = null,
@@ -157,9 +177,11 @@ class ChatRequestViewModel @Inject constructor(
                         if (waiting.isNotEmpty()) add(ChatRequestSectionUiState("대기중", waiting))
                         if (done.isNotEmpty()) add(ChatRequestSectionUiState("완료", done))
                     }
+                    val hasMyPost = if (sections.isEmpty()) fetchHasMyPost() else null
                     _uiState.value = UiState.Success(
                         ChatRequestUiState(
                             sections = sections,
+                            hasMyPost = hasMyPost,
                             isConfirmedDialogVisible = showConfirmedDialog,
                             confirmedGroupRoomId = confirmedGroupRoomId
                         )
