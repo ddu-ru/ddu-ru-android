@@ -52,15 +52,13 @@ class MatchingViewModel @Inject constructor(
             filters = MatchingFilterOptions(destinationId = initialDestinationId)
         )
         _uiState.value = UiState.Success(initialState)
-    private val likeRequestsInFlight = mutableSetOf<Long>()
-    private var likeRevision = 0L
-    private val likeOverrides = mutableMapOf<Long, LikeOverride>()
-
-    init {
-        loadPosts()
         loadDestinationOptions()
         loadPosts()
     }
+
+    private val likeRequestsInFlight = mutableSetOf<Long>()
+    private var likeRevision = 0L
+    private val likeOverrides = mutableMapOf<Long, LikeOverride>()
 
     fun onNotificationClick() {
         emitSideEffect(MatchingSideEffect.NavigateToNotification)
@@ -201,11 +199,9 @@ class MatchingViewModel @Inject constructor(
                         ?.let { post.copy(isLiked = it.isLiked) } ?: post
                 }
                 _uiState.value = UiState.Success(
-                    current.copy(
-                        posts = (if (append) current.posts + data.posts.map { it.toUiModel() } else data.posts.map { it.toUiModel() }).toPersistentList(),
-                        destinationOptions = destinationOptions,
                     latest.copy(
                         posts = (if (append) latest.posts + responsePosts else responsePosts).toPersistentList(),
+                        destinationOptions = destinationOptions,
                         nextCursor = data.nextCursor,
                         nextCursorValue = data.nextCursorValue,
                         hasNext = data.hasNext,
