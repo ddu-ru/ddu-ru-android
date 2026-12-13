@@ -42,6 +42,16 @@ class MatchingViewModel @Inject constructor(
     val sideEffect: SharedFlow<MatchingSideEffect> = _sideEffect.asSharedFlow()
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
+    private var isInitialized = false
+    private var destinationOptions = emptyList<MatchingDestinationOption>()
+
+    fun initialize(initialDestinationId: Long? = null) {
+        if (isInitialized) return
+        isInitialized = true
+        val initialState = MatchingUiState(
+            filters = MatchingFilterOptions(destinationId = initialDestinationId)
+        )
+        _uiState.value = UiState.Success(initialState)
     private val likeRequestsInFlight = mutableSetOf<Long>()
     private var likeRevision = 0L
     private val likeOverrides = mutableMapOf<Long, LikeOverride>()
@@ -49,6 +59,7 @@ class MatchingViewModel @Inject constructor(
     init {
         loadPosts()
         loadDestinationOptions()
+        loadPosts()
     }
 
     fun onNotificationClick() {
@@ -190,6 +201,9 @@ class MatchingViewModel @Inject constructor(
                         ?.let { post.copy(isLiked = it.isLiked) } ?: post
                 }
                 _uiState.value = UiState.Success(
+                    current.copy(
+                        posts = (if (append) current.posts + data.posts.map { it.toUiModel() } else data.posts.map { it.toUiModel() }).toPersistentList(),
+                        destinationOptions = destinationOptions,
                     latest.copy(
                         posts = (if (append) latest.posts + responsePosts else responsePosts).toPersistentList(),
                         nextCursor = data.nextCursor,
@@ -213,8 +227,9 @@ class MatchingViewModel @Inject constructor(
         viewModelScope.launch {
             destinationRepository.getPopularDestinations()
                 .onSuccess { destinations ->
+                    destinationOptions = destinations.map { it.toFilterOption() }
                     updateMatchingUiState {
-                        copy(destinationOptions = destinations.map { it.toFilterOption() })
+                        copy(destinationOptions = destinationOptions)
                     }
                 }
         }
