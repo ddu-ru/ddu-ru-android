@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,7 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.chat.ChatRoomType
+import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatActionBar
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatEmptyState
@@ -51,16 +53,18 @@ import com.gildongmu.dduru.presentation.feature.chat.effect.ChatMainSideEffect
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatRoomUiModel
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatTab
 import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatMainViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 
 @Composable
 fun ChatMainRoute(
     onNavigateToChatRoom: (Long) -> Unit,
     onNavigateToMatching: () -> Unit = {},
     onNavigateToCreatePost: () -> Unit = {},
-    onNavigateToMyPage: () -> Unit = {},
+    onNavigateToMyPosts: () -> Unit = {},
     viewModel: ChatMainViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val showNotReady = {
         Toast.makeText(context, "준비 중인 기능이에요.", Toast.LENGTH_SHORT).show()
@@ -91,12 +95,14 @@ fun ChatMainRoute(
             onSearchClick = showNotReady,
             onMenuClick = showNotReady,
             onLoadMore = { viewModel.loadMoreChatRooms() },
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::onPullToRefresh,
             onExploreClick = onNavigateToMatching,
             requestContent = {
                 ChatRequestRoute(
                     onNavigateToChatRoom = onNavigateToChatRoom,
                     onCreatePostClick = onNavigateToCreatePost,
-                    onMyPostsClick = onNavigateToMyPage
+                    onMyPostsClick = onNavigateToMyPosts
                 )
             },
             applicationContent = {
@@ -124,6 +130,8 @@ private fun ChatMainScreen(
     onSearchClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
     onLoadMore: () -> Unit = {},
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     onExploreClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     requestContent: @Composable () -> Unit,
@@ -236,30 +244,37 @@ private fun ChatMainScreen(
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 4.dp)
                     )
-                    if (chatRooms.isEmpty()) {
-                        ChatEmptyState(
-                            message = "아직 시작한 대화가 없어요\n새로운 여행 동행을 만나보세요!",
-                            actionText = "여행 둘러보기",
-                            onActionClick = onExploreClick,
-                            modifier = Modifier.padding(top = 99.dp)
-                        )
-                    } else {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(chatRooms, key = { it.id }) { room ->
-                                ChatRoomCard(
-                                    displayName = room.displayName,
-                                    postTitle = room.postTitle,
-                                    participantCount = room.participantCount,
-                                    lastMessagePreview = room.lastMessagePreview,
-                                    lastMessageAt = room.lastMessageAt,
-                                    unreadCount = room.unreadCount,
-                                    roomType = room.roomType,
-                                    thumbnailUrl = room.thumbnailUrl,
-                                    onClick = { onChatRoomClick(room.id) }
-                                )
+                    DduruPullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (chatRooms.isEmpty()) {
+                            ChatEmptyState(
+                                message = "아직 시작한 대화가 없어요\n새로운 여행 동행을 만나보세요!",
+                                actionText = "여행 둘러보기",
+                                onActionClick = onExploreClick,
+                                modifier = Modifier.padding(top = 99.dp)
+                            )
+                        } else {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = BottomNavBarHeight)
+                            ) {
+                                items(chatRooms, key = { it.id }) { room ->
+                                    ChatRoomCard(
+                                        displayName = room.displayName,
+                                        postTitle = room.postTitle,
+                                        participantCount = room.participantCount,
+                                        lastMessagePreview = room.lastMessagePreview,
+                                        lastMessageAt = room.lastMessageAt,
+                                        unreadCount = room.unreadCount,
+                                        roomType = room.roomType,
+                                        thumbnailUrl = room.thumbnailUrl,
+                                        onClick = { onChatRoomClick(room.id) }
+                                    )
+                                }
                             }
                         }
                     }
