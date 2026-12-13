@@ -117,7 +117,7 @@ abstract class RepositoryModule {
     abstract fun bindPostLikeRepository(
         impl: PostLikeRepositoryImpl
     ): PostLikeRepository
-    
+
     @Binds
     @Singleton
     abstract fun bindSuperHostRepository(
