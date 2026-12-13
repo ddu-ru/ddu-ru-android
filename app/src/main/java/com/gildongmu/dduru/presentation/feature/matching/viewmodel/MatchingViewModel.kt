@@ -7,6 +7,8 @@ import com.gildongmu.dduru.data.remote.dto.response.post.PostSummaryResponse
 import com.gildongmu.dduru.data.remote.service.PostService
 import com.gildongmu.dduru.domain.createPost.entity.PopularDestination
 import com.gildongmu.dduru.domain.createPost.repository.DestinationRepository
+import com.gildongmu.dduru.domain.entity.post.PostLikeState
+import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.presentation.feature.matching.effect.MatchingSideEffect
 import com.gildongmu.dduru.presentation.feature.matching.model.MatchingCompanionType
 import com.gildongmu.dduru.presentation.feature.matching.model.MatchingDestinationOption
@@ -33,7 +35,8 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class MatchingViewModel @Inject constructor(
     private val postService: PostService,
-    private val destinationRepository: DestinationRepository
+    private val destinationRepository: DestinationRepository,
+    private val postLikeRepository: PostLikeRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState<MatchingUiState>>(UiState.Loading)
     val uiState: StateFlow<UiState<MatchingUiState>> = _uiState.asStateFlow()
@@ -46,8 +49,13 @@ class MatchingViewModel @Inject constructor(
 
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
+    private var likeVersionAtLoad = 0L
     private var isInitialized = false
     private var destinationOptions = emptyList<MatchingDestinationOption>()
+
+    init {
+        observeLikeStates()
+    }
 
     fun initialize(initialDestinationId: Long? = null) {
         if (isInitialized) return
@@ -59,10 +67,6 @@ class MatchingViewModel @Inject constructor(
         loadDestinationOptions()
         loadPosts()
     }
-
-    private val likeRequestsInFlight = mutableSetOf<Long>()
-    private var likeRevision = 0L
-    private val likeOverrides = mutableMapOf<Long, LikeOverride>()
 
     fun refresh() {
         if (_uiState.value !is UiState.Success || postLoadJob?.isActive == true) return
@@ -121,45 +125,25 @@ class MatchingViewModel @Inject constructor(
     }
 
     fun onPostLikeClick(id: Long) {
-        if (!likeRequestsInFlight.add(id)) return
-        val previousItem = (_uiState.value as? UiState.Success)?.data?.posts
-            ?.firstOrNull { it.id == id } ?: run {
-            likeRequestsInFlight.remove(id)
-            return
-        }
-        likeOverrides[id] = LikeOverride(++likeRevision, !previousItem.isLiked)
-        updateMatchingUiState {
-            copy(
-                posts = posts.map { post ->
-                    if (post.id == id) post.copy(isLiked = !post.isLiked) else post
-                }.toPersistentList()
-            )
-        }
+        val post = (_uiState.value as? UiState.Success)?.data?.posts?.firstOrNull { it.id == id } ?: return
+        postLikeRepository.toggleLike(id, !post.isLiked)
+    }
+
+    private fun observeLikeStates() {
         viewModelScope.launch {
-            try {
-                val succeeded = try {
-                    postService.toggleLike(id).isSuccessful
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (exception: Exception) {
-                    false
-                }
-                if (!succeeded) {
-                    likeOverrides.remove(id)
-                    updateMatchingUiState {
-                        copy(
-                            posts = posts.map { post ->
-                                if (post.id == id) post.copy(isLiked = previousItem.isLiked) else post
-                            }.toPersistentList()
-                        )
-                    }
-                }
-            } finally {
-                likeRequestsInFlight.remove(id)
-                if (postLoadJob?.isActive != true) likeOverrides.remove(id)
+            postLikeRepository.likeStates.collect { likeStates ->
+                updateMatchingUiState { copy(posts = posts.applyLikeStates(likeStates)) }
             }
         }
     }
+
+    private fun List<MatchingPostCardUiModel>.applyLikeStates(
+        likeStates: Map<Long, PostLikeState>
+    ) = map { post ->
+        likeStates[post.id]
+            ?.takeIf { it.version > likeVersionAtLoad }
+            ?.let { post.copy(isLiked = it.isLiked) } ?: post
+    }.toPersistentList()
 
     fun onWriteClick() {
         emitSideEffect(MatchingSideEffect.NavigateToCreatePost)
@@ -183,7 +167,7 @@ class MatchingViewModel @Inject constructor(
         postLoadJob?.cancel()
         if (!append) updateMatchingUiState { copy(isLoadingMore = false) }
         return viewModelScope.launch {
-            val likeRevisionAtRequest = likeRevision
+            val likeVersionAtRequest = postLikeRepository.currentVersion
             val current = (_uiState.value as? UiState.Success)?.data ?: MatchingUiState()
             if (append) {
                 _uiState.value = UiState.Success(current.copy(isLoadingMore = true))
@@ -209,15 +193,12 @@ class MatchingViewModel @Inject constructor(
                 )
                 val data = response.data ?: error("게시글 목록 응답이 비어있어요.")
                 val latest = (_uiState.value as? UiState.Success)?.data ?: current
-                val responsePosts = data.posts.map { postResponse ->
-                    val post = postResponse.toUiModel()
-                    likeOverrides[post.id]
-                        ?.takeIf { it.revision > likeRevisionAtRequest }
-                        ?.let { post.copy(isLiked = it.isLiked) } ?: post
-                }
+                if (!append) likeVersionAtLoad = likeVersionAtRequest
+                val responsePosts = data.posts.map { it.toUiModel() }
                 _uiState.value = UiState.Success(
                     latest.copy(
-                        posts = (if (append) latest.posts + responsePosts else responsePosts).toPersistentList(),
+                        posts = (if (append) latest.posts + responsePosts else responsePosts)
+                            .applyLikeStates(postLikeRepository.likeStates.value),
                         destinationOptions = destinationOptions,
                         nextCursor = data.nextCursor,
                         nextCursorValue = data.nextCursorValue,
@@ -225,7 +206,6 @@ class MatchingViewModel @Inject constructor(
                         isLoadingMore = false
                     )
                 )
-                likeOverrides.keys.removeAll { it !in likeRequestsInFlight }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -251,8 +231,6 @@ class MatchingViewModel @Inject constructor(
     private companion object {
         const val SEARCH_DEBOUNCE_MILLIS = 300L
     }
-
-    private data class LikeOverride(val revision: Long, val isLiked: Boolean)
 
     private fun PopularDestination.toFilterOption() = MatchingDestinationOption(
         id = id,

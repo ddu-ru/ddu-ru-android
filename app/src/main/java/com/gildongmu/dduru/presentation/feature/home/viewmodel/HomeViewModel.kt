@@ -3,13 +3,15 @@ package com.gildongmu.dduru.presentation.feature.home.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gildongmu.dduru.core.common.state.UiState
-import com.gildongmu.dduru.data.remote.service.PostService
+import com.gildongmu.dduru.domain.entity.post.PostLikeState
+import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.domain.repository.home.HomeRepository
 import com.gildongmu.dduru.presentation.feature.home.DAILY_AI_MATCHING_LIMIT
 import com.gildongmu.dduru.presentation.feature.home.effect.HomeSideEffect
 import com.gildongmu.dduru.presentation.feature.home.loader.HomeDataLoader
 import com.gildongmu.dduru.presentation.feature.home.mapper.toUiModel
 import com.gildongmu.dduru.presentation.feature.home.mapper.toUpdatedText
+import com.gildongmu.dduru.presentation.feature.home.model.HomeSuperHostCardUiModel
 import com.gildongmu.dduru.presentation.feature.home.state.HomeUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -27,7 +29,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
-    private val postService: PostService,
+    private val postLikeRepository: PostLikeRepository,
     private val homeDataLoader: HomeDataLoader
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState<HomeUiState>>(UiState.Loading)
@@ -40,10 +42,12 @@ class HomeViewModel @Inject constructor(
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private var loadJob: Job? = null
+    private var likeVersionAtLoad = 0L
 
     init {
         loadHome()
         startPopularDestinationTimestampUpdates()
+        observeLikeStates()
     }
 
     fun refresh() {
@@ -132,35 +136,24 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onSuperHostLikeClick(id: Long) {
-        val currentState = (_uiState.value as? UiState.Success)?.data ?: return
-        if (id in currentState.pendingSuperHostLikeIds) return
-        val item = currentState.superHosts.firstOrNull { it.id == id } ?: return
+        val superHost = (_uiState.value as? UiState.Success)?.data?.superHosts?.firstOrNull { it.id == id } ?: return
+        postLikeRepository.toggleLike(id, !superHost.isLiked)
+    }
 
-        updateHomeUiState {
-            copy(
-                superHosts = superHosts.map { item ->
-                    if (item.id == id) item.copy(isLiked = !item.isLiked) else item
-                },
-                pendingSuperHostLikeIds = pendingSuperHostLikeIds + id
-            )
-        }
-
+    private fun observeLikeStates() {
         viewModelScope.launch {
-            val succeeded = runCatching { postService.toggleLike(id).isSuccessful }
-                .getOrDefault(false)
-            updateHomeUiState {
-                copy(
-                    superHosts = if (succeeded) {
-                        superHosts
-                    } else {
-                        superHosts.map { current ->
-                            if (current.id == id) current.copy(isLiked = item.isLiked) else current
-                        }
-                    },
-                    pendingSuperHostLikeIds = pendingSuperHostLikeIds - id
-                )
+            postLikeRepository.likeStates.collect { likeStates ->
+                updateHomeUiState { copy(superHosts = superHosts.applyLikeStates(likeStates)) }
             }
         }
+    }
+
+    private fun List<HomeSuperHostCardUiModel>.applyLikeStates(
+        likeStates: Map<Long, PostLikeState>
+    ) = map { item ->
+        likeStates[item.id]
+            ?.takeIf { it.version > likeVersionAtLoad }
+            ?.let { item.copy(isLiked = it.isLiked) } ?: item
     }
 
     fun onCompanionMoreClick() {
@@ -250,10 +243,13 @@ class HomeViewModel @Inject constructor(
 
     private fun loadHome(): Job {
         return viewModelScope.launch {
+            val likeVersionAtRequest = postLikeRepository.currentVersion
             val currentState = (_uiState.value as? UiState.Success)?.data
             if (currentState == null) _uiState.value = UiState.Loading
             homeDataLoader()
                 .onSuccess { loadedState ->
+                    likeVersionAtLoad = likeVersionAtRequest
+                    val superHosts = loadedState.superHosts.applyLikeStates(postLikeRepository.likeStates.value)
                     val latestState = (_uiState.value as? UiState.Success)?.data
                     _uiState.value = UiState.Success(
                         latestState?.copy(
@@ -263,10 +259,10 @@ class HomeViewModel @Inject constructor(
                             popularDestinationUpdatedText = loadedState.popularDestinationUpdatedText,
                             surveyState = loadedState.surveyState,
                             destinationPreferenceState = loadedState.destinationPreferenceState,
-                            superHosts = loadedState.superHosts,
+                            superHosts = superHosts,
                             sameDestinationCompanions = loadedState.sameDestinationCompanions,
                             sameAgeCompanions = loadedState.sameAgeCompanions
-                        ) ?: loadedState
+                        ) ?: loadedState.copy(superHosts = superHosts)
                     )
                 }
                 .onFailure {
