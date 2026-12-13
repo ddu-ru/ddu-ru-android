@@ -6,6 +6,9 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -76,6 +79,17 @@ fun RootNavigation(
         fun replaceTop(route: RootNavRoute) {
             rootBackStack.removeLastOrNull()
             rootBackStack.add(route)
+        }
+        var matchingRequestId by rememberSaveable { mutableLongStateOf(0L) }
+        fun navigateToMatchingDestination(destinationId: Long) {
+            matchingRequestId += 1
+            replaceTop(
+                RootNavRoute.MainTab(
+                    bottomNavRoute = BottomNavRoute.Matching,
+                    initialDestinationId = destinationId,
+                    requestId = matchingRequestId
+                )
+            )
         }
         LaunchedEffect(pendingNotificationRoute) {
             val route = pendingNotificationRoute ?: return@LaunchedEffect
@@ -193,6 +207,10 @@ fun RootNavigation(
                             onNavigateToTravelStyleResult = {
                                 rootBackStack.add(RootNavRoute.ProfileEditTravelStyle)
                             },
+                            onNavigateToTravelPreferences = {
+                                rootBackStack.add(RootNavRoute.ProfileEditPreferences)
+                            },
+                            onNavigateToMatchingDestination = ::navigateToMatchingDestination,
                             onNavigateToJourneyDetail = { journeyId, initialFilter ->
                                 rootBackStack.add(RootNavRoute.JourneyDetail(journeyId, initialFilter))
                             },
@@ -229,6 +247,10 @@ fun RootNavigation(
                             onNavigateToTravelStyleResult = {
                                 rootBackStack.add(RootNavRoute.ProfileEditTravelStyle)
                             },
+                            onNavigateToTravelPreferences = {
+                                rootBackStack.add(RootNavRoute.ProfileEditPreferences)
+                            },
+                            onNavigateToMatchingDestination = ::navigateToMatchingDestination,
                             onNavigateToJourneyDetail = { journeyId, initialFilter ->
                                 rootBackStack.add(RootNavRoute.JourneyDetail(journeyId, initialFilter))
                             },
@@ -236,7 +258,8 @@ fun RootNavigation(
                             onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
                             onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
                             onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) },
-                            initialRoute = route.bottomNavRoute
+                            initialRoute = route.bottomNavRoute,
+                            initialDestinationId = route.initialDestinationId
                         )
                     }
 
