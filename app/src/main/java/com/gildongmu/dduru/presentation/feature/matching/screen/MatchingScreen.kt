@@ -50,6 +50,8 @@ fun MatchingRoute(
     navigateToMenu: () -> Unit = {},
     navigateToCreatePost: () -> Unit = {},
     navigateToPostDetail: (Long) -> Unit = {},
+    initialDestinationId: Long? = null,
+    onDestinationFilterApplied: (Long) -> Unit = {},
     viewModel: MatchingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,6 +59,11 @@ fun MatchingRoute(
 
     LaunchedEffect(Unit) {
         viewModel.refresh()
+    }
+
+    LaunchedEffect(viewModel, initialDestinationId) {
+        viewModel.initialize(initialDestinationId)
+        initialDestinationId?.let(onDestinationFilterApplied)
     }
 
     LaunchedEffect(Unit) {

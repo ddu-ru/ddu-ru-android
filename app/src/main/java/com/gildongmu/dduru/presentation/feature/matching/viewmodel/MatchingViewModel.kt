@@ -46,14 +46,23 @@ class MatchingViewModel @Inject constructor(
 
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
+    private var isInitialized = false
+    private var destinationOptions = emptyList<MatchingDestinationOption>()
+
+    fun initialize(initialDestinationId: Long? = null) {
+        if (isInitialized) return
+        isInitialized = true
+        val initialState = MatchingUiState(
+            filters = MatchingFilterOptions(destinationId = initialDestinationId)
+        )
+        _uiState.value = UiState.Success(initialState)
+        loadDestinationOptions()
+        loadPosts()
+    }
+
     private val likeRequestsInFlight = mutableSetOf<Long>()
     private var likeRevision = 0L
     private val likeOverrides = mutableMapOf<Long, LikeOverride>()
-
-    init {
-        loadPosts()
-        loadDestinationOptions()
-    }
 
     fun refresh() {
         if (_uiState.value !is UiState.Success || postLoadJob?.isActive == true) return
@@ -209,6 +218,7 @@ class MatchingViewModel @Inject constructor(
                 _uiState.value = UiState.Success(
                     latest.copy(
                         posts = (if (append) latest.posts + responsePosts else responsePosts).toPersistentList(),
+                        destinationOptions = destinationOptions,
                         nextCursor = data.nextCursor,
                         nextCursorValue = data.nextCursorValue,
                         hasNext = data.hasNext,
@@ -230,8 +240,9 @@ class MatchingViewModel @Inject constructor(
         viewModelScope.launch {
             destinationRepository.getPopularDestinations()
                 .onSuccess { destinations ->
+                    destinationOptions = destinations.map { it.toFilterOption() }
                     updateMatchingUiState {
-                        copy(destinationOptions = destinations.map { it.toFilterOption() })
+                        copy(destinationOptions = destinationOptions)
                     }
                 }
         }

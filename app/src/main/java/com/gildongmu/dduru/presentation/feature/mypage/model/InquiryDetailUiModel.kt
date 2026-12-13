@@ -7,5 +7,6 @@ data class InquiryDetailUiModel(
     val title: String,
     val body: String,
     val answer: String? = null,
-    val answerDate: String? = null
+    val answerDate: String? = null,
+    val isEditable: Boolean = status == InquiryStatus.WAITING
 )
