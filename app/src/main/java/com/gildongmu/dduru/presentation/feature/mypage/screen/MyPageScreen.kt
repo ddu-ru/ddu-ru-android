@@ -22,19 +22,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.state.UiState
-import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.SurveyResult
 import com.gildongmu.dduru.domain.entity.mypage.AvailableDate
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreference
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreferenceType
+import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.mypage.component.ActionMenuItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.ActionMenuSection
 import com.gildongmu.dduru.presentation.feature.mypage.component.MyPageHeader
@@ -82,7 +83,7 @@ fun MyPageRoute(
 
     when (val state = uiState) {
         UiState.Loading, UiState.Empty -> DduruLoadingScreen()
-        UiState.Failure -> DduruFailureScreen(message = "마이페이지 정보를 불러오지 못했어요.")
+        UiState.Failure -> DduruServiceFailureScreen(onRetryClick = viewModel::loadMyPage)
         is UiState.Success -> MyPageScreen(
             uiState = state.data,
             onNotificationClick = onNotificationClick,
@@ -126,7 +127,7 @@ private fun MyPageScreen(
             .fillMaxSize()
             .background(DduruTheme.colors.gray50)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item { MyPageHeader(onNotificationClick, onMenuClick) }
@@ -245,7 +246,7 @@ private fun DestinationAddSection(
         Text(
             text = "선호 여행지",
             color = DduruTheme.colors.gray400,
-            style = DduruTheme.typography.Caption2
+            style = DduruTheme.typography.Caption2.copy(lineHeight = 14.4.sp)
         )
 
         StatusTagXs(

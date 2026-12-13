@@ -46,6 +46,7 @@ fun MainScreen(
     onNavigateToTravelStyleSurvey: () -> Unit,
     onNavigateToTravelPreferences: () -> Unit,
     onNavigateToMatchingDestination: (Long) -> Unit,
+    onNavigateToTravelStyleResult: () -> Unit,
     onNavigateToJourneyDetail: (Long, String?) -> Unit,
     initialRoute: BottomNavRoute = BottomNavRoute.Home,
     initialDestinationId: Long? = null
@@ -130,7 +131,7 @@ fun MainScreen(
                             onNotificationClick = onNavigateToHomeNotification,
                             onMenuClick = onNavigateToHomeMenu,
                             onEditProfileClick = onNavigateToProfileEdit,
-                            onTravelStyleClick = onNavigateToTravelStyleSurvey,
+                            onTravelStyleClick = onNavigateToTravelStyleResult,
                             onStartTravelStyleTestClick = onNavigateToTravelStyleSurvey
                         )
                     }
@@ -181,6 +182,7 @@ private fun MainScreenPreview() {
             onNavigateToMatchingCreatePost = {},
             onNavigateToProfileEdit = {},
             onNavigateToMatchingDetail = {},
+            onNavigateToTravelStyleResult = {},
             onNavigateToTravelStyleSurvey = {},
             onNavigateToTravelPreferences = {},
             onNavigateToMatchingDestination = {},
