@@ -14,6 +14,7 @@ import com.gildongmu.dduru.data.entity.image.model.ImageUploadRequest
 import com.gildongmu.dduru.domain.entity.ImageUploadPolicyException
 import com.gildongmu.dduru.domain.entity.ImageUploadPolicyReason
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.ByteArrayOutputStream
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Named
@@ -23,7 +24,6 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.ByteArrayOutputStream
 
 private const val MAX_FILE_SIZE = 5L * 1024 * 1024
 
@@ -130,8 +130,13 @@ class ImagePresignedUrlUploader @Inject constructor(
             oriented = rotated
             val scale = minOf(1f, 1920f / maxOf(rotated.width, rotated.height))
             val output = if (scale < 1f) {
-                rotated.scale((rotated.width * scale).toInt().coerceAtLeast(1), (rotated.height * scale).toInt().coerceAtLeast(1))
-            } else rotated
+                rotated.scale(
+                    (rotated.width * scale).toInt().coerceAtLeast(1),
+                    (rotated.height * scale).toInt().coerceAtLeast(1)
+                )
+            } else {
+                rotated
+            }
             resized = output
             val format = if (extension == "png") Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
             fun compress(quality: Int): ByteArray = ByteArrayOutputStream().use {
@@ -191,8 +196,6 @@ class ImagePresignedUrlUploader @Inject constructor(
             )
         }
     }
-
-
 }
 
 enum class ImageUploadTarget {
