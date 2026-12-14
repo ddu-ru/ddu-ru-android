@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.feature.login.screen
 
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.core.designsystem.component.LoginButton
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.presentation.feature.login.component.PolicyBottomSheet
@@ -51,6 +52,7 @@ fun LoginRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isPolicySheetVisible by viewModel.isPolicySheetVisible.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbar = LocalDduruErrorToast.current
 
     LaunchedEffect(Unit) {
         viewModel.sideEffect.collectLatest { event ->
@@ -59,7 +61,7 @@ fun LoginRoute(
                     onLoginSuccess(event.isNewUser)
                 }
                 is LoginSideEffect.ShowError -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    snackbar.show(DduruToastMessage("알림", event.message))
                 }
             }
         }

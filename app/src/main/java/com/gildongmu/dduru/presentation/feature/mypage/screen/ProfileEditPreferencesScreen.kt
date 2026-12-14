@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.feature.mypage.screen
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -26,6 +24,7 @@ import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.presentation.feature.mypage.component.ConfirmDialog
 import com.gildongmu.dduru.presentation.feature.mypage.component.ProfileEditHeader
 import com.gildongmu.dduru.presentation.feature.mypage.component.ProfileEditTabRow
@@ -112,7 +111,7 @@ fun ProfileEditPreferencesRoute(
     viewModel: ProfileEditPreferencesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val snackbar = LocalDduruErrorToast.current
     val errorToast = LocalDduruErrorToast.current
 
     LaunchedEffect(Unit) {
@@ -121,7 +120,7 @@ fun ProfileEditPreferencesRoute(
                 ProfileEditPreferencesSideEffect.NavigateBack -> onBackClick()
                 ProfileEditPreferencesSideEffect.NavigateToDestinationSelect -> onNavigateToDestinationSelect()
                 is ProfileEditPreferencesSideEffect.ShowMessage ->
-                    Toast.makeText(context, sideEffect.message, Toast.LENGTH_SHORT).show()
+                    snackbar.show(DduruToastMessage("알림", sideEffect.message))
                 is ProfileEditPreferencesSideEffect.ShowError -> errorToast.show(sideEffect.toast)
             }
         }

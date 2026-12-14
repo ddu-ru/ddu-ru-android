@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -26,9 +25,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.ImageUploadPolicyException
@@ -101,9 +98,8 @@ fun DduruErrorToastHost(content: @Composable () -> Unit) {
                     message = toast.message,
                     onDismiss = state::dismiss,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = 33.dp, start = 16.dp, end = 16.dp)
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 120.dp)
                 )
             }
         }
@@ -126,8 +122,8 @@ fun DduruErrorToast(
                 shape = ToastShape,
                 secondElevation = 8.dp
             )
-            .background(DduruTheme.colors.gray928.copy(alpha = 0.5f), ToastShape)
-            .border(1.dp, DduruTheme.colors.gray0.copy(alpha = 0.3f), ToastShape)
+            .background(DduruTheme.colors.primary, ToastShape)
+            .border(1.dp, DduruTheme.colors.secondary, ToastShape)
             .pointerInput(onDismiss) {
                 detectVerticalDragGestures(
                     onVerticalDrag = { _, dragAmount ->
@@ -139,12 +135,6 @@ fun DduruErrorToast(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_toast_error),
-            contentDescription = null,
-            modifier = Modifier.size(40.dp)
-        )
-
         Column {
             Text(
                 text = title,
@@ -154,7 +144,7 @@ fun DduruErrorToast(
             Text(
                 text = message,
                 style = DduruTheme.typography.Caption2,
-                color = DduruTheme.colors.gray300
+                color = DduruTheme.colors.gray0
             )
         }
     }
