@@ -1,5 +1,6 @@
 package com.gildongmu.dduru.presentation.feature.journey.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -66,6 +71,8 @@ fun JourneyRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    var showAllPast by remember { mutableStateOf(false) }
+    BackHandler(showAllPast) { showAllPast = false }
 
     LaunchedEffect(Unit) {
         viewModel.refreshMyJourneys()
@@ -76,7 +83,13 @@ fun JourneyRoute(
         UiState.Loading -> DduruLoadingScreen()
         UiState.Failure -> DduruFailureScreen(message = "나의 여정을 불러오지 못했어요.")
         is UiState.Success -> {
-            JourneyScreen(
+            if (showAllPast) {
+                PastJourneyListScreen(
+                    journeys = state.data.pastJourneys,
+                    onBackClick = { showAllPast = false },
+                    onJourneyClick = onPastJourneyClick
+                )
+            } else JourneyScreen(
                 uiState = state.data,
                 onTodoCheckedChange = viewModel::onTodoCheckedChange,
                 onScheduleDayClick = viewModel::onScheduleDayClick,
@@ -90,12 +103,49 @@ fun JourneyRoute(
                 onScheduleAllClick = onScheduleAllClick,
                 onNewsAllClick = onNewsAllClick,
                 onNewsClick = onNewsClick,
-                onPastJourneyAllClick = onPastJourneyAllClick,
+                onPastJourneyAllClick = { showAllPast = true },
                 onPastJourneyClick = onPastJourneyClick,
                 modifier = modifier,
                 isRefreshing = isRefreshing,
                 onRefresh = viewModel::onPullToRefresh
             )
+        }
+    }
+}
+
+@Composable
+private fun PastJourneyListScreen(
+    journeys: List<com.gildongmu.dduru.presentation.feature.journey.state.PastJourneyUiState>,
+    onBackClick: () -> Unit,
+    onJourneyClick: (Long) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(DduruTheme.colors.gray50)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("‹", modifier = Modifier.noRippleClickable(onClick = onBackClick), style = DduruTheme.typography.H1)
+            Text("지난 여정 기록", style = DduruTheme.typography.H1)
+        }
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = BottomNavBarHeight),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(journeys, key = { it.id }) { journey ->
+                PastJourneyCard(
+                    id = journey.id,
+                    title = journey.title,
+                    location = journey.location,
+                    date = journey.date,
+                    imageUrl = journey.imageUrl,
+                    memberImageUrls = journey.memberImageUrls,
+                    onClick = onJourneyClick
+                )
+            }
         }
     }
 }
@@ -268,10 +318,12 @@ private fun JourneySection(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = title,

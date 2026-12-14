@@ -33,7 +33,8 @@ fun DduruMainTopBar(
     onSecondActionClick: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes firstActionIcon: Int = R.drawable.ic_alram,
-    @DrawableRes secondActionIcon: Int = R.drawable.ic_list
+    @DrawableRes secondActionIcon: Int = R.drawable.ic_list,
+    showSecondAction: Boolean = false
 ) {
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -73,7 +74,8 @@ fun DduruMainTopBar(
             firstActionIcon = firstActionIcon,
             onFirstActionClick = onFirstActionClick,
             secondActionIcon = secondActionIcon,
-            onSecondActionClick = onSecondActionClick
+            onSecondActionClick = onSecondActionClick,
+            showSecondAction = showSecondAction
         )
     }
 }
@@ -84,6 +86,7 @@ private fun DduruMainTopBarActions(
     onFirstActionClick: () -> Unit,
     @DrawableRes secondActionIcon: Int,
     onSecondActionClick: () -> Unit,
+    showSecondAction: Boolean,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(99.dp)
@@ -117,14 +120,16 @@ private fun DduruMainTopBarActions(
                 .noRippleClickable(onClick = onFirstActionClick),
             tint = DduruTheme.colors.black
         )
-        Icon(
-            painter = painterResource(id = secondActionIcon),
-            contentDescription = null,
-            modifier = Modifier
-                .size(20.dp)
-                .noRippleClickable(onClick = onSecondActionClick),
-            tint = DduruTheme.colors.black
-        )
+        if (showSecondAction) {
+            Icon(
+                painter = painterResource(id = secondActionIcon),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(20.dp)
+                    .noRippleClickable(onClick = onSecondActionClick),
+                tint = DduruTheme.colors.black
+            )
+        }
     }
 }
 

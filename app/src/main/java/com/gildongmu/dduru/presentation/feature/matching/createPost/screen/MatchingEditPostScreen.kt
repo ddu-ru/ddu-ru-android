@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.feature.matching.createPost.screen
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.common.extension.toKoreanDateString
 import com.gildongmu.dduru.core.common.state.UiState
@@ -86,7 +86,7 @@ fun MatchingEditPostRoute(
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
     val galleryLauncher = rememberGalleryLauncher(viewModel::onThumbnailImageSelected)
-    val context = LocalContext.current
+    val snackbar = LocalDduruErrorToast.current
     val isSubmitting = (uiState as? UiState.Success)?.data?.isSubmitting == true
     BackHandler(enabled = isSubmitting) {}
 
@@ -95,7 +95,7 @@ fun MatchingEditPostRoute(
             if (success) {
                 onSaveClick()
             } else {
-                Toast.makeText(context, "게시글을 저장하지 못했어요. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
+                snackbar.show(DduruToastMessage("알림", "게시글을 저장하지 못했어요. 다시 시도해 주세요."))
             }
         }
     }

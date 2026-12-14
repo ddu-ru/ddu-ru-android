@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.feature.matching.createPost.screen
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,13 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.common.util.rememberGalleryLauncher
 import com.gildongmu.dduru.core.designsystem.component.DduruButton
@@ -77,7 +77,7 @@ fun MatchingCreatePostRoute(
     BackHandler {
         if (!uiState.isSubmitting) showExitDialog = true
     }
-    val context = LocalContext.current
+    val snackbar = LocalDduruErrorToast.current
 
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collectLatest { event ->
@@ -85,7 +85,7 @@ fun MatchingCreatePostRoute(
                 MatchingCreatePostUiEvent.Close -> onClose()
                 MatchingCreatePostUiEvent.Complete -> onComplete()
                 is MatchingCreatePostUiEvent.ShowMessage -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    snackbar.show(DduruToastMessage("알림", event.message))
                 }
             }
         }

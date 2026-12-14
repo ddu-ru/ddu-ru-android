@@ -191,6 +191,7 @@ private fun MatchingScreen(
                     isLoadingMore = uiState.isLoadingMore,
                     onLoadMore = onLoadMore,
                     showEmptyFilterState = uiState.filters.hasAppliedFilter,
+                    showEmptySearchState = uiState.searchQuery.isNotBlank(),
                     onClearFilters = onClearFilters,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -207,7 +208,7 @@ private fun MatchingScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .zIndex(1f)
-                .padding(end = 16.dp, bottom = bottomNavHeight + 8.dp)
+                .padding(end = 16.dp, bottom = bottomNavHeight + 16.dp)
         )
 
         MatchingSortBottomSheet(

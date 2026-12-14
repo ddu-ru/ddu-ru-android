@@ -53,6 +53,7 @@ fun MatchingPostListSection(
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     showEmptyFilterState: Boolean = false,
+    showEmptySearchState: Boolean = false,
     onClearFilters: () -> Unit = {},
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp)
@@ -67,9 +68,10 @@ fun MatchingPostListSection(
     LaunchedEffect(shouldLoadMore, hasNext, isLoadingMore) {
         if (shouldLoadMore && hasNext && !isLoadingMore) onLoadMore()
     }
-    if (items.isEmpty() && showEmptyFilterState) {
+    if (items.isEmpty() && (showEmptyFilterState || showEmptySearchState)) {
         MatchingFilterEmptyState(
             onClearFilters = onClearFilters,
+            isSearch = showEmptySearchState,
             modifier = modifier
         )
         return
@@ -114,6 +116,7 @@ fun MatchingPostListSection(
 @Composable
 private fun MatchingFilterEmptyState(
     onClearFilters: () -> Unit,
+    isSearch: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -130,18 +133,18 @@ private fun MatchingFilterEmptyState(
         )
         Spacer(modifier = Modifier.size(16.dp))
         Text(
-            text = "조건에 맞는 동행 글이 없어요",
+            text = if (isSearch) "검색 결과가 없어요" else "조건에 맞는 동행 글이 없어요",
             style = DduruTheme.typography.Title2,
-            color = DduruTheme.colors.gray800
+            color = DduruTheme.colors.gray600
         )
         Spacer(modifier = Modifier.size(6.dp))
         Text(
-            text = "필터를 변경해 다른 동행을 찾아보세요",
+            text = if (isSearch) "다른 검색어로 다시 찾아보세요" else "필터를 변경해 다른 동행을 찾아보세요",
             style = DduruTheme.typography.Body2,
             color = DduruTheme.colors.gray500
         )
         Spacer(modifier = Modifier.size(20.dp))
-        DduruButton(text = "필터 초기화", onClick = onClearFilters)
+        if (!isSearch) DduruButton(text = "필터 초기화", onClick = onClearFilters)
     }
 }
 
