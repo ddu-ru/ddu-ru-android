@@ -16,7 +16,12 @@ sealed interface RootNavRoute : NavKey {
 
     @Serializable data object Main : RootNavRoute
 
-    @Serializable data class MainTab(val bottomNavRoute: BottomNavRoute) : RootNavRoute
+    @Serializable
+    data class MainTab(
+        val bottomNavRoute: BottomNavRoute,
+        val initialDestinationId: Long? = null,
+        val requestId: Long = 0L
+    ) : RootNavRoute
 
     @Serializable data object HomeNotification : RootNavRoute
 
@@ -42,7 +47,7 @@ sealed interface RootNavRoute : NavKey {
 
     @Serializable data object ProfileEdit : RootNavRoute
 
-    @Serializable data object TravelStyleSurvey : RootNavRoute
+    @Serializable data class TravelStyleSurvey(val isRetake: Boolean) : RootNavRoute
 
     @Serializable data class JourneyDetail(
         val journeyId: Long,
@@ -58,4 +63,22 @@ sealed interface RootNavRoute : NavKey {
     @Serializable data class JourneyScheduleCompose(val journeyId: Long) : RootNavRoute
 
     @Serializable data class JourneyVoteCompose(val journeyId: Long) : RootNavRoute
+
+    @Serializable data object ProfileEditTravelStyle : RootNavRoute
+
+    @Serializable data object Wishlist : RootNavRoute
+
+    @Serializable data object MyPosts : RootNavRoute
+
+    @Serializable data object Superhost : RootNavRoute
+
+    @Serializable data object BlockedList : RootNavRoute
+
+    @Serializable data class CustomerCenter(val initialSegmentIndex: Int = 0) : RootNavRoute
+
+    @Serializable data class InquiryWrite(val inquiryId: Long? = null) : RootNavRoute
+
+    @Serializable data class InquiryDetail(val inquiryId: Long) : RootNavRoute
+
+    @Serializable data object InquiryComplete : RootNavRoute
 }

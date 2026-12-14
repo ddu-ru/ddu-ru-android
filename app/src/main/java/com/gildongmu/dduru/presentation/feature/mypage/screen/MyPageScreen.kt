@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,22 +25,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.state.UiState
-import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
-import com.gildongmu.dduru.domain.entity.SurveyResult
 import com.gildongmu.dduru.domain.entity.mypage.AvailableDate
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreference
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreferenceType
+import com.gildongmu.dduru.domain.entity.mypage.TravelStyleSummary
+import com.gildongmu.dduru.presentation.component.DduruMainTopBar
+import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.feature.mypage.component.ActionMenuItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.ActionMenuSection
-import com.gildongmu.dduru.presentation.feature.mypage.component.MyPageHeader
 import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuSection
 import com.gildongmu.dduru.presentation.feature.mypage.component.StatusTagXs
@@ -50,6 +54,7 @@ import com.gildongmu.dduru.presentation.feature.mypage.component.TravelStyleTest
 import com.gildongmu.dduru.presentation.feature.mypage.component.UserInfoRow
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.MyPageUiState
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.MyPageViewModel
+import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -82,7 +87,7 @@ fun MyPageRoute(
 
     when (val state = uiState) {
         UiState.Loading, UiState.Empty -> DduruLoadingScreen()
-        UiState.Failure -> DduruFailureScreen(message = "마이페이지 정보를 불러오지 못했어요.")
+        UiState.Failure -> DduruServiceFailureScreen(onRetryClick = viewModel::loadMyPage)
         is UiState.Success -> MyPageScreen(
             uiState = state.data,
             onNotificationClick = onNotificationClick,
@@ -126,10 +131,21 @@ private fun MyPageScreen(
             .fillMaxSize()
             .background(DduruTheme.colors.gray50)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 8.dp,
+            end = 16.dp,
+            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + BottomNavBarHeight
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        item { MyPageHeader(onNotificationClick, onMenuClick) }
+        item {
+            DduruMainTopBar(
+                title = "마이페이지",
+                onFirstActionClick = onNotificationClick,
+                onSecondActionClick = onMenuClick
+            )
+        }
         item {
             MyProfileCard(
                 uiState = uiState,
@@ -202,7 +218,7 @@ private fun MyProfileCard(
                 destinations = uiState.destinations.map {
                     TravelDestination(
                         name = it.city ?: it.countryName,
-                        imageUrl = R.drawable.ic_home_location
+                        imageUrl = it.imageUrl ?: R.drawable.ic_home_location
                     )
                 }
             )
@@ -222,9 +238,9 @@ private fun MyProfileCard(
         val travelStyle = uiState.travelStyle
         if (travelStyle != null) {
             TravelStyleSection(
-                title = travelStyle.characterName,
-                description = travelStyle.descriptionLine1,
-                tags = travelStyle.toTravelStyleTags(),
+                title = travelStyle.name,
+                description = travelStyle.description,
+                tags = travelStyle.tags.map { TravelStyleTag(emoji = "", label = it) },
                 onExpandClick = onTravelStyleClick
             )
         } else {
@@ -245,7 +261,7 @@ private fun DestinationAddSection(
         Text(
             text = "선호 여행지",
             color = DduruTheme.colors.gray400,
-            style = DduruTheme.typography.Caption2
+            style = DduruTheme.typography.Caption2.copy(lineHeight = 14.4.sp)
         )
 
         StatusTagXs(
@@ -267,9 +283,6 @@ private fun DestinationAddSection(
     }
 }
 
-private fun SurveyResult.toTravelStyleTags(): List<TravelStyleTag> =
-    tags.map { TravelStyleTag(emoji = "", label = it) }
-
 private val PreviewCompleteUiState = MyPageUiState(
     nickname = "차한잔마시고해",
     bio = "야호~반갑습니다~~",
@@ -282,22 +295,10 @@ private val PreviewCompleteUiState = MyPageUiState(
         AvailableDate(LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 20)),
         AvailableDate(LocalDate.of(2026, 5, 2), LocalDate.of(2026, 5, 5))
     ),
-    travelStyle = SurveyResult(
-        rhythmScore = 0.0,
-        energyScore = 0.0,
-        consumptionScore = 0.0,
-        decisionScore = 0.0,
-        avatarCode = 0,
-        avatarType = "",
-        recordStyleType = "",
-        avatarLabel = "",
-        characterName = "스윗",
-        speechBubbleText = "",
-        tags = listOf("맛집러", "기록파", "야경 좋아함"),
-        descriptionLine1 = "도시를 걸으며 새로운 장소를 발견해요!",
-        descriptionLine2 = "",
-        descriptionLine3 = "",
-        imageUrl = null
+    travelStyle = TravelStyleSummary(
+        name = "스윗",
+        description = "도시를 걸으며 새로운 장소를 발견해요!",
+        tags = listOf("맛집러", "기록파", "야경 좋아함")
     )
 )
 
