@@ -1,5 +1,6 @@
 package com.gildongmu.dduru.presentation.feature.matching.createPost.screen
 
+import androidx.activity.compose.BackHandler
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +41,7 @@ import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.common.util.rememberGalleryLauncher
 import com.gildongmu.dduru.core.designsystem.component.DduruButton
 import com.gildongmu.dduru.core.designsystem.component.DduruButtonDefaults
+import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.DateSelectionSection
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.LocationSearchSection
@@ -70,6 +72,11 @@ fun MatchingCreatePostRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val galleryLauncher = rememberGalleryLauncher(viewModel::onThumbnailImageSelected)
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    BackHandler {
+        if (!uiState.isSubmitting) showExitDialog = true
+    }
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -86,7 +93,7 @@ fun MatchingCreatePostRoute(
 
     MatchingCreatePostScreen(
         uiState = uiState,
-        onDismissClick = viewModel::onDismissClick,
+        onDismissClick = { if (!uiState.isSubmitting) showExitDialog = true },
         onBackClick = viewModel::onBackClick,
         onNextClick = viewModel::onNextClick,
         onLocationSearchUiStateChange = viewModel::onLocationSearchUiStateChange,
@@ -100,9 +107,26 @@ fun MatchingCreatePostRoute(
         onThumbnailImageChange = { galleryLauncher.launch("image/*") },
         onTagInputChange = viewModel::onTagInputChange,
         onAddTag = viewModel::onAddTag,
+        onAddPopularTag = viewModel::onAddPopularTag,
         onRemoveTag = viewModel::onRemoveTag,
         modifier = modifier
     )
+
+    if (showExitDialog && !uiState.isSubmitting) {
+        DduruConfirmDialog(
+            title = "작성 중인 게시글이 있어요.",
+            description = "나가면 작성한 내용이 모두 사라져요.\n그래도 나가시겠어요?",
+            firstButtonText = "계속 작성",
+            secondButtonText = "나가기",
+            onDismiss = { showExitDialog = false },
+            onSecondButtonClick = {
+                viewModel.resetDraft()
+                onClose()
+            },
+            firstButtonBackgroundColor = DduruTheme.colors.gray0,
+            firstButtonTextColor = DduruTheme.colors.gray600
+        )
+    }
 }
 
 @Composable
@@ -122,6 +146,7 @@ fun MatchingCreatePostScreen(
     onThumbnailImageChange: () -> Unit,
     onTagInputChange: (String) -> Unit,
     onAddTag: () -> Unit,
+    onAddPopularTag: (String) -> Unit,
     onRemoveTag: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -138,6 +163,7 @@ fun MatchingCreatePostScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
+                    .padding(top = 24.dp)
                     .padding(horizontal = 16.dp)
             )
         },
@@ -163,7 +189,7 @@ fun MatchingCreatePostScreen(
                         DduruButton(
                             text = uiState.nextButtonText,
                             onClick = onNextClick,
-                            enabled = uiState.isNextEnabled,
+                            enabled = uiState.isNextEnabled && !uiState.isSubmitting,
                             enabledColors = DduruButtonDefaults.filledEnabledColors,
                             disabledColors = DduruButtonDefaults.whiteDisabledColors,
                             modifier = Modifier.weight(uiState.nextButtonWeight)
@@ -227,6 +253,7 @@ fun MatchingCreatePostScreen(
                         onTagInputChange = onTagInputChange,
                         onThumbnailImageChange = onThumbnailImageChange,
                         onAddTag = onAddTag,
+                        onAddPopularTag = onAddPopularTag,
                         onRemoveTag = onRemoveTag
                     )
                 }
@@ -384,6 +411,7 @@ private fun MatchingCreatePostContentPreview() {
                     )
                 },
                 onAddTag = {},
+                onAddPopularTag = {},
                 onRemoveTag = {},
                 modifier = Modifier.fillMaxSize()
             )

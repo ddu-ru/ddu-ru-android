@@ -34,12 +34,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.core.common.util.rememberGalleryLauncher
+import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.register.profile.model.ProfileImageType
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
 import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
-import com.gildongmu.dduru.presentation.feature.mypage.component.ConfirmDialog
 import com.gildongmu.dduru.presentation.feature.mypage.component.LabelValueRow
 import com.gildongmu.dduru.presentation.feature.mypage.component.ProfileEditHeader
 import com.gildongmu.dduru.presentation.feature.mypage.component.ProfileEditTabRow
@@ -168,15 +168,17 @@ fun ProfileEditRoute(
             )
 
             if (data.showSaveFailedDialog) {
-                ConfirmDialog(
+                DduruConfirmDialog(
                     title = "저장하지 못했어요",
                     description = "연결이 원활하지 않아요.\n다시 시도해 주세요.",
                     onDismiss = viewModel::onSaveFailedDismiss,
-                    onConfirm = viewModel::onSaveFailedRetry,
-                    dismissText = "뒤로가기",
-                    confirmText = "다시 시도",
-                    confirmBackgroundColor = DduruTheme.colors.gray900,
-                    confirmTextColor = DduruTheme.colors.gray0
+                    onSecondButtonClick = viewModel::onSaveFailedRetry,
+                    firstButtonText = "뒤로가기",
+                    secondButtonText = "다시 시도",
+                    secondButtonBackgroundColor = DduruTheme.colors.gray900,
+                    secondButtonTextColor = DduruTheme.colors.gray0,
+                    secondButtonBorderColor = DduruTheme.colors.gray0.copy(alpha = 0.3f),
+                    dimAmount = 0.5f
                 )
             }
         }
@@ -313,15 +315,17 @@ fun ProfileEditScreen(
         }
 
         if (showLeaveConfirmDialog) {
-            ConfirmDialog(
+            DduruConfirmDialog(
                 title = "저장하지 않고 나갈까요?",
                 description = "변경한 내용이 저장되지 않습니다.\n저장하지 않고 나가시겠어요?",
                 onDismiss = onLeaveConfirmDismiss,
-                onConfirm = onLeaveConfirm,
-                dismissText = "계속 수정",
-                confirmText = "나가기",
-                confirmBackgroundColor = DduruTheme.colors.gray900,
-                confirmTextColor = DduruTheme.colors.gray0
+                onSecondButtonClick = onLeaveConfirm,
+                firstButtonText = "계속 수정",
+                secondButtonText = "나가기",
+                secondButtonBackgroundColor = DduruTheme.colors.gray900,
+                secondButtonTextColor = DduruTheme.colors.gray0,
+                secondButtonBorderColor = DduruTheme.colors.gray0.copy(alpha = 0.3f),
+                dimAmount = 0.5f
             )
         }
     }

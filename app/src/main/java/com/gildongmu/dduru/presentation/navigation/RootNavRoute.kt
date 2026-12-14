@@ -1,6 +1,7 @@
 package com.gildongmu.dduru.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatTab
 import kotlinx.serialization.Serializable
 
 sealed interface RootNavRoute : NavKey {
@@ -20,7 +21,8 @@ sealed interface RootNavRoute : NavKey {
     data class MainTab(
         val bottomNavRoute: BottomNavRoute,
         val initialDestinationId: Long? = null,
-        val requestId: Long = 0L
+        val requestId: Long = 0L,
+        val initialChatTab: ChatTab? = null
     ) : RootNavRoute
 
     @Serializable data object HomeNotification : RootNavRoute

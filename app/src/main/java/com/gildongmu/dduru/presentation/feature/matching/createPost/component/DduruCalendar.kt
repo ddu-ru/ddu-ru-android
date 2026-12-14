@@ -205,6 +205,7 @@ private fun CalendarDayCell(
     useProfileEditStyle: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val isPastDate = date.isBefore(LocalDate.now())
     val hasRange = startDate != null && endDate != null
     val isStart = startDate != null && date == startDate
     val isEnd = endDate != null && date == endDate
@@ -215,7 +216,7 @@ private fun CalendarDayCell(
         !isStart &&
         !isEnd &&
         !isInRange
-    val isEnabled = isCurrentMonth && !isDisabledPastDate
+    val isEnabled = isCurrentMonth && if (useProfileEditStyle) !isDisabledPastDate else !isPastDate
 
     val rangeBackground: Pair<Color, RoundedCornerShape>? = when {
         isStart && hasRange && !isEnd -> DduruTheme.colors.secondary to RoundedCornerShape(
@@ -242,7 +243,9 @@ private fun CalendarDayCell(
                     Modifier.background(color = color, shape = shape)
                 } ?: Modifier
             )
-            .then(if (!isEnabled) Modifier.alpha(0.1f) else Modifier)
+            .then(
+                if (!isCurrentMonth || (useProfileEditStyle && isDisabledPastDate)) Modifier.alpha(0.1f) else Modifier
+            )
             .then(if (isEnabled) Modifier.noRippleClickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -259,6 +262,7 @@ private fun CalendarDayCell(
         }
 
         val textColor = when {
+            isPastDate && !useProfileEditStyle -> DduruTheme.colors.black.copy(alpha = 0.5f)
             (isStart || isEnd) && hasRange -> DduruTheme.colors.gray0
             isPendingStart || isInRange -> DduruTheme.colors.primary
             else -> DduruTheme.colors.black

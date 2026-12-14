@@ -70,6 +70,12 @@ class MatchingCreatePostViewModel @Inject constructor(
         emitUiEvent(MatchingCreatePostUiEvent.Close)
     }
 
+    fun resetDraft() {
+        searchDebounceJob?.cancel()
+        searchRequestJob?.cancel()
+        _uiState.value = MatchingCreatePostUiState()
+    }
+
     fun onBackClick() {
         movePreviousStep()
     }
@@ -186,6 +192,32 @@ class MatchingCreatePostViewModel @Inject constructor(
                 thumbnailAndTagUiState = thumbnailState.copy(
                     tagInput = "",
                     tagValidationMessage = null,
+                    addedTags = thumbnailState.addedTags + trimmedTag
+                )
+            )
+        }
+    }
+
+    fun onAddPopularTag(tag: String) {
+        _uiState.update { currentState ->
+            val thumbnailState = currentState.thumbnailAndTagUiState
+            val trimmedTag = tag.trim()
+            val validationMessage = thumbnailState.validateTagInput(trimmedTag)
+
+            if (trimmedTag in thumbnailState.addedTags) {
+                return@update currentState
+            }
+
+            if (trimmedTag.isBlank() || validationMessage != null) {
+                return@update currentState.copy(
+                    thumbnailAndTagUiState = thumbnailState.copy(
+                        tagValidationMessage = validationMessage
+                    )
+                )
+            }
+
+            currentState.copy(
+                thumbnailAndTagUiState = thumbnailState.copy(
                     addedTags = thumbnailState.addedTags + trimmedTag
                 )
             )
@@ -354,46 +386,53 @@ class MatchingCreatePostViewModel @Inject constructor(
     private fun submitPost() {
         if (submitJob?.isActive == true) return
         val currentState = _uiState.value
+        if (currentState.isSubmitting) return
         val selectedLocation = currentState.locationSearchUiState.selectedLocation ?: return
         val startDate = currentState.dateSectionUiState.startDate ?: return
         val endDate = currentState.dateSectionUiState.endDate ?: return
 
+        _uiState.update { it.copy(isSubmitting = true) }
         submitJob = viewModelScope.launch {
-            val thumbnail = currentState.thumbnailAndTagUiState
-            val photoUrl = thumbnail.selectedImageUri?.let { uri ->
-                imageUploader.uploadImage(uri, ImageUploadTarget.POST).getOrElse {
-                    Log.e("MatchingCreatePostViewModel", "게시글 사진 업로드 실패", it)
-                    val message = if (it.message?.contains("5MB") == true) {
-                        "이미지는 5MB 이하여야 해요."
-                    } else {
-                        "이미지 업로드에 실패했어요. 다시 시도해 주세요."
+            try {
+                val thumbnail = currentState.thumbnailAndTagUiState
+                val photoUrl = thumbnail.selectedImageUri?.let { uri ->
+                    imageUploader.uploadImage(uri, ImageUploadTarget.POST).getOrElse {
+                        Log.e("MatchingCreatePostViewModel", "게시글 사진 업로드 실패", it)
+                        val message = if (it.message?.contains("5MB") == true) {
+                            "이미지는 5MB 이하여야 해요."
+                        } else {
+                            "이미지 업로드에 실패했어요. 다시 시도해 주세요."
+                        }
+                        _uiEvent.emit(MatchingCreatePostUiEvent.ShowMessage(message))
+                        return@launch
                     }
-                    _uiEvent.emit(MatchingCreatePostUiEvent.ShowMessage(message))
-                    return@launch
-                }
-            } ?: thumbnail.photoUrl
-            val request = CreatePostRequest(
-                destinationId = selectedLocation.id,
-                title = currentState.postWritingUiState.title,
-                content = currentState.postWritingUiState.content,
-                startDate = startDate,
-                endDate = endDate,
-                recruitCapacity = currentState.recruitmentSectionUiState.recruitCount,
-                preferredGender = currentState.ageSectionUiState.preferredGender.code,
-                isAgeAny = currentState.ageSectionUiState.isAgeAny,
-                minAge = currentState.ageSectionUiState.minAge,
-                maxAge = currentState.ageSectionUiState.maxAge,
-                photoUrl = photoUrl,
-                tags = currentState.thumbnailAndTagUiState.addedTags,
-                companionType = currentState.recruitmentSectionUiState.companionType.code
-            )
-            createPostRepository.createPost(request)
-                .onSuccess {
-                    _uiEvent.emit(MatchingCreatePostUiEvent.Complete)
-                }
-                .onFailure { throwable ->
-                    Log.e("MatchingCreatePostViewModel", "submitPost failed", throwable)
-                }
+                } ?: thumbnail.photoUrl
+                val request = CreatePostRequest(
+                    destinationId = selectedLocation.id,
+                    title = currentState.postWritingUiState.title,
+                    content = currentState.postWritingUiState.content,
+                    startDate = startDate,
+                    endDate = endDate,
+                    recruitCapacity = currentState.recruitmentSectionUiState.recruitCount,
+                    preferredGender = currentState.ageSectionUiState.preferredGender.code,
+                    isAgeAny = currentState.ageSectionUiState.isAgeAny,
+                    minAge = currentState.ageSectionUiState.minAge,
+                    maxAge = currentState.ageSectionUiState.maxAge,
+                    photoUrl = photoUrl,
+                    tags = currentState.thumbnailAndTagUiState.addedTags,
+                    companionType = currentState.recruitmentSectionUiState.companionType.code
+                )
+                createPostRepository.createPost(request)
+                    .onSuccess {
+                        _uiEvent.emit(MatchingCreatePostUiEvent.Complete)
+                    }
+                    .onFailure { throwable ->
+                        Log.e("MatchingCreatePostViewModel", "submitPost failed", throwable)
+                        _uiEvent.emit(MatchingCreatePostUiEvent.ShowMessage("게시글을 등록하지 못했어요. 다시 시도해 주세요."))
+                    }
+            } finally {
+                _uiState.update { it.copy(isSubmitting = false) }
+            }
         }
     }
 }
