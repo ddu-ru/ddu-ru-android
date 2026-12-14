@@ -2,8 +2,6 @@ package com.gildongmu.dduru.presentation.feature.matching.createPost.screen
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.platform.LocalContext
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -93,8 +92,11 @@ fun MatchingEditPostRoute(
 
     LaunchedEffect(viewModel) {
         viewModel.saveEvents.collect { success ->
-            if (success) onSaveClick()
-            else Toast.makeText(context, "게시글을 저장하지 못했어요. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
+            if (success) {
+                onSaveClick()
+            } else {
+                Toast.makeText(context, "게시글을 저장하지 못했어요. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

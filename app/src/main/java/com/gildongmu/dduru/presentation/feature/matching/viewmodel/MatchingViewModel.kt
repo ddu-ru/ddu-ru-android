@@ -202,14 +202,14 @@ class MatchingViewModel @Inject constructor(
                 if (!append) likeVersionAtLoad = likeVersionAtRequest
                 val responsePosts = data.posts.map { it.toUiModel() }
                 savedState = latest.copy(
-                        posts = (if (append) latest.posts + responsePosts else responsePosts)
-                            .applyLikeStates(postLikeRepository.likeStates.value),
-                        destinationOptions = destinationOptions,
-                        nextCursor = data.nextCursor,
-                        nextCursorValue = data.nextCursorValue,
-                        hasNext = data.hasNext,
-                        isLoadingMore = false
-                    )
+                    posts = (if (append) latest.posts + responsePosts else responsePosts)
+                        .applyLikeStates(postLikeRepository.likeStates.value),
+                    destinationOptions = destinationOptions,
+                    nextCursor = data.nextCursor,
+                    nextCursorValue = data.nextCursorValue,
+                    hasNext = data.hasNext,
+                    isLoadingMore = false
+                )
                 _uiState.value = UiState.Success(savedState)
             } catch (exception: CancellationException) {
                 throw exception

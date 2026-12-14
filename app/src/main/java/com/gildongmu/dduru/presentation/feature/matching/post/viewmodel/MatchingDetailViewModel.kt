@@ -7,8 +7,8 @@ import com.gildongmu.dduru.core.common.state.UiState
 import com.gildongmu.dduru.data.remote.dto.response.post.ParticipationRequest
 import com.gildongmu.dduru.data.remote.service.PostService
 import com.gildongmu.dduru.domain.entity.post.PostLikeState
-import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.domain.repository.ChatRoomRepository
+import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.presentation.feature.matching.post.effect.MatchingDetailSideEffect
 import com.gildongmu.dduru.presentation.feature.matching.post.uistate.MatchingDetailUiState
 import dagger.hilt.android.lifecycle.HiltViewModel

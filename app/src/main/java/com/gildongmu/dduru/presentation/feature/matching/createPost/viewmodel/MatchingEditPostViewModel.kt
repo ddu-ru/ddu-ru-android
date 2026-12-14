@@ -4,10 +4,10 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gildongmu.dduru.core.common.state.UiState
-import com.gildongmu.dduru.data.remote.service.PostService
 import com.gildongmu.dduru.data.createPost.model.CreatePostRequest
 import com.gildongmu.dduru.data.entity.image.ImagePresignedUrlUploader
 import com.gildongmu.dduru.data.entity.image.ImageUploadTarget
+import com.gildongmu.dduru.data.remote.service.PostService
 import com.gildongmu.dduru.domain.createPost.repository.CreatePostRepository
 import com.gildongmu.dduru.domain.createPost.repository.PopularTagRepository
 import com.gildongmu.dduru.presentation.feature.matching.createPost.uistate.AgeSectionUiState
@@ -26,10 +26,10 @@ import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -187,7 +187,9 @@ class MatchingEditPostViewModel @Inject constructor(
                 val previewUri = thumbnail.previewImageUrl?.let(Uri::parse)
                 val photoUrl = if (previewUri?.scheme == "content" || previewUri?.scheme == "file") {
                     imageUploader.uploadImage(previewUri, ImageUploadTarget.POST).getOrThrow()
-                } else thumbnail.photoUrl
+                } else {
+                    thumbnail.photoUrl
+                }
                 val request = CreatePostRequest(
                     destinationId = destinationId,
                     title = state.postWritingUiState.title,
