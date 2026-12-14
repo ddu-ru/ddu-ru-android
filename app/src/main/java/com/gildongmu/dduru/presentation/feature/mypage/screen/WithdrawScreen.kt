@@ -89,7 +89,7 @@ fun WithdrawScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(64.dp))
         }
 
         Column(
@@ -139,7 +139,9 @@ fun WithdrawScreen(
             firstButtonText = "취소",
             secondButtonText = "탈퇴",
             secondButtonBackgroundColor = DduruTheme.colors.rejectConfirmBg,
-            secondButtonTextColor = DduruTheme.colors.validationRed
+            secondButtonTextColor = DduruTheme.colors.journeyKickText,
+            secondButtonBorderColor = DduruTheme.colors.gray0.copy(alpha = 0.3f),
+            dimAmount = 0.5f
         )
     }
 }

@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -43,10 +46,14 @@ fun DduruConfirmDialog(
     firstButtonTextColor: Color = DduruTheme.colors.gray700,
     secondButtonBackgroundColor: Color = DduruTheme.colors.primary,
     secondButtonTextColor: Color = DduruTheme.colors.gray0,
-    cornerRadius: Dp = 16.dp
+    cornerRadius: Dp = 16.dp,
+    secondButtonBorderColor: Color = DduruTheme.colors.gray200,
+    dimAmount: Float? = null
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     Dialog(onDismissRequest = onDismiss) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { if (dimAmount != null) dialogWindow?.setDimAmount(dimAmount) }
         Column(
             verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = modifier.dduruDualShadow(0.18f, 0.18f, shape, firstElevation = 20.dp)
@@ -73,7 +80,8 @@ fun DduruConfirmDialog(
                     secondButtonTextColor,
                     cornerRadius,
                     onSecondButtonClick,
-                    Modifier.weight(1f)
+                    Modifier.weight(1f),
+                    borderColor = secondButtonBorderColor
                 )
             }
         }
@@ -88,13 +96,14 @@ private fun DialogButton(
     textColor: Color,
     radius: Dp,
     onClick: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    borderColor: Color = DduruTheme.colors.gray200
 ) {
     val shape = RoundedCornerShape(radius)
     Row(
         modifier = modifier
             .height(48.dp)
-            .border(1.dp, DduruTheme.colors.gray200, shape)
+            .border(1.dp, borderColor, shape)
             .background(background, shape)
             .noRippleClickable(onClick),
         horizontalArrangement = Arrangement.Center,

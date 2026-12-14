@@ -1,4 +1,3 @@
-// ktlint-disable max-line-length
 package com.gildongmu.dduru.presentation.feature.matching.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -8,11 +7,18 @@ import com.gildongmu.dduru.data.remote.dto.response.post.PostSummaryResponse
 import com.gildongmu.dduru.data.remote.service.PostService
 import com.gildongmu.dduru.domain.createPost.entity.PopularDestination
 import com.gildongmu.dduru.domain.createPost.repository.DestinationRepository
+import com.gildongmu.dduru.domain.entity.post.PostLikeState
+import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.presentation.feature.matching.effect.MatchingSideEffect
+import com.gildongmu.dduru.presentation.feature.matching.model.MatchingCompanionType
 import com.gildongmu.dduru.presentation.feature.matching.model.MatchingDestinationOption
 import com.gildongmu.dduru.presentation.feature.matching.model.MatchingFilterOptions
+import com.gildongmu.dduru.presentation.feature.matching.model.MatchingGender
+import com.gildongmu.dduru.presentation.feature.matching.model.MatchingPostCardUiModel
 import com.gildongmu.dduru.presentation.feature.matching.state.MatchingUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CancellationException
@@ -29,19 +35,49 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class MatchingViewModel @Inject constructor(
     private val postService: PostService,
-    private val destinationRepository: DestinationRepository
+    private val destinationRepository: DestinationRepository,
+    private val postLikeRepository: PostLikeRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState<MatchingUiState>>(UiState.Loading)
     val uiState: StateFlow<UiState<MatchingUiState>> = _uiState.asStateFlow()
 
     private val _sideEffect = MutableSharedFlow<MatchingSideEffect>()
     val sideEffect: SharedFlow<MatchingSideEffect> = _sideEffect.asSharedFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
+    private var likeVersionAtLoad = 0L
+    private var isInitialized = false
+    private var destinationOptions = emptyList<MatchingDestinationOption>()
 
     init {
-        loadPosts()
+        observeLikeStates()
+    }
+
+    fun initialize(initialDestinationId: Long? = null) {
+        if (isInitialized) return
+        isInitialized = true
+        val initialState = MatchingUiState(
+            filters = MatchingFilterOptions(destinationId = initialDestinationId)
+        )
+        _uiState.value = UiState.Success(initialState)
         loadDestinationOptions()
+        loadPosts()
+    }
+
+    fun refresh() {
+        if (_uiState.value !is UiState.Success || postLoadJob?.isActive == true) return
+        loadPosts(showLoading = false)
+    }
+
+    fun onPullToRefresh() {
+        if (_uiState.value !is UiState.Success) return
+        searchJob?.cancel()
+        _isRefreshing.value = true
+        loadPosts(showLoading = false).invokeOnCompletion { _isRefreshing.value = false }
     }
 
     fun onNotificationClick() {
@@ -80,7 +116,7 @@ class MatchingViewModel @Inject constructor(
 
     fun loadMorePosts() {
         val state = (_uiState.value as? UiState.Success)?.data ?: return
-        if (!state.hasNext || state.isLoadingMore) return
+        if (!state.hasNext || state.isLoadingMore || postLoadJob?.isActive == true) return
         loadPosts(append = true)
     }
 
@@ -93,13 +129,25 @@ class MatchingViewModel @Inject constructor(
     }
 
     fun onPostLikeClick(id: Long) {
+        val post = (_uiState.value as? UiState.Success)?.data?.posts?.firstOrNull { it.id == id } ?: return
+        postLikeRepository.toggleLike(id, !post.isLiked)
+    }
+
+    private fun observeLikeStates() {
         viewModelScope.launch {
-            runCatching { postService.toggleLike(id) }
-                .onSuccess { response ->
-                    if (response.isSuccessful) loadPosts(showLoading = false)
-                }
+            postLikeRepository.likeStates.collect { likeStates ->
+                updateMatchingUiState { copy(posts = posts.applyLikeStates(likeStates)) }
+            }
         }
     }
+
+    private fun List<MatchingPostCardUiModel>.applyLikeStates(
+        likeStates: Map<Long, PostLikeState>
+    ) = map { post ->
+        likeStates[post.id]
+            ?.takeIf { it.version > likeVersionAtLoad }
+            ?.let { post.copy(isLiked = it.isLiked) } ?: post
+    }.toPersistentList()
 
     fun onWriteClick() {
         emitSideEffect(MatchingSideEffect.NavigateToCreatePost)
@@ -119,9 +167,11 @@ class MatchingViewModel @Inject constructor(
         }
     }
 
-    private fun loadPosts(append: Boolean = false, showLoading: Boolean = true) {
+    private fun loadPosts(append: Boolean = false, showLoading: Boolean = true): Job {
         postLoadJob?.cancel()
-        postLoadJob = viewModelScope.launch {
+        if (!append) updateMatchingUiState { copy(isLoadingMore = false) }
+        return viewModelScope.launch {
+            val likeVersionAtRequest = postLikeRepository.currentVersion
             val current = (_uiState.value as? UiState.Success)?.data ?: MatchingUiState()
             if (append) {
                 _uiState.value = UiState.Success(current.copy(isLoadingMore = true))
@@ -146,9 +196,14 @@ class MatchingViewModel @Inject constructor(
                     sort = current.selectedSort.toSortCode()
                 )
                 val data = response.data ?: error("게시글 목록 응답이 비어있어요.")
+                val latest = (_uiState.value as? UiState.Success)?.data ?: current
+                if (!append) likeVersionAtLoad = likeVersionAtRequest
+                val responsePosts = data.posts.map { it.toUiModel() }
                 _uiState.value = UiState.Success(
-                    current.copy(
-                        posts = (if (append) current.posts + data.posts.map { it.toUiModel() } else data.posts.map { it.toUiModel() }).toPersistentList(),
+                    latest.copy(
+                        posts = (if (append) latest.posts + responsePosts else responsePosts)
+                            .applyLikeStates(postLikeRepository.likeStates.value),
+                        destinationOptions = destinationOptions,
                         nextCursor = data.nextCursor,
                         nextCursorValue = data.nextCursorValue,
                         hasNext = data.hasNext,
@@ -160,7 +215,7 @@ class MatchingViewModel @Inject constructor(
             } catch (exception: Exception) {
                 if (showLoading || append) _uiState.value = UiState.Failure
             }
-        }
+        }.also { postLoadJob = it }
     }
 
     private fun String.toSortCode() = when (this) { "조회순" -> "VIEW"; "좋아요순" -> "LIKE"; else -> "LATEST" }
@@ -169,8 +224,9 @@ class MatchingViewModel @Inject constructor(
         viewModelScope.launch {
             destinationRepository.getPopularDestinations()
                 .onSuccess { destinations ->
+                    destinationOptions = destinations.map { it.toFilterOption() }
                     updateMatchingUiState {
-                        copy(destinationOptions = destinations.map { it.toFilterOption() })
+                        copy(destinationOptions = destinationOptions)
                     }
                 }
         }
@@ -185,14 +241,41 @@ class MatchingViewModel @Inject constructor(
         name = "$countryName $city"
     )
 
-    private fun PostSummaryResponse.toUiModel() = com.gildongmu.dduru.presentation.feature.matching.model.MatchingPostCardUiModel(
-        id = id, title = title, authorName = author.nickname, location = destination,
-        dateRange = "$startDate - $endDate", currentMemberCount = recruitCount, maxMemberCount = recruitCapacity,
-        gender = when (preferredGender) { "M" -> com.gildongmu.dduru.presentation.feature.matching.model.MatchingGender.MALE; "F" -> com.gildongmu.dduru.presentation.feature.matching.model.MatchingGender.FEMALE; else -> com.gildongmu.dduru.presentation.feature.matching.model.MatchingGender.ANY },
-        companionType = when (companionType) { "PARTIAL" -> com.gildongmu.dduru.presentation.feature.matching.model.MatchingCompanionType.PARTIAL; "MEAL" -> com.gildongmu.dduru.presentation.feature.matching.model.MatchingCompanionType.MEAL; else -> com.gildongmu.dduru.presentation.feature.matching.model.MatchingCompanionType.FULL },
-        isSuperHost = author.isSuperHost,
-        isLiked = hasLiked,
-        thumbnailImageUrl = photoUrl,
-        thumbnailImageRes = com.gildongmu.dduru.R.drawable.fukuoka
-    )
+    private fun PostSummaryResponse.toUiModel() =
+        MatchingPostCardUiModel(
+            id = id,
+            title = title,
+            authorName = author.nickname,
+            location = destination,
+            dateRange = compactDateRange(startDate, endDate),
+            currentMemberCount = recruitCount,
+            maxMemberCount = recruitCapacity,
+            gender = when (preferredGender) {
+                "M" -> MatchingGender.MALE
+                "F" -> MatchingGender.FEMALE
+                else -> MatchingGender.ANY
+            },
+            companionType = when (companionType) {
+                "PARTIAL" -> MatchingCompanionType.PARTIAL
+                "MEAL" -> MatchingCompanionType.MEAL
+                else -> MatchingCompanionType.FULL
+            },
+            isSuperHost = author.isSuperHost,
+            isLiked = hasLiked,
+            thumbnailImageUrl = photoUrl,
+            thumbnailImageRes = com.gildongmu.dduru.R.drawable.fukuoka
+        )
+
+    private fun compactDateRange(startDate: String, endDate: String): String {
+        val formatter = DateTimeFormatter.ofPattern("MM.dd")
+        val start = startDate.toLocalDateOrNull()
+        val end = endDate.toLocalDateOrNull()
+        return when {
+            start == null || end == null -> "$startDate - $endDate"
+            start == end -> start.format(formatter)
+            else -> "${start.format(formatter)} - ${end.format(formatter)}"
+        }
+    }
+
+    private fun String.toLocalDateOrNull(): LocalDate? = runCatching { LocalDate.parse(this) }.getOrNull()
 }

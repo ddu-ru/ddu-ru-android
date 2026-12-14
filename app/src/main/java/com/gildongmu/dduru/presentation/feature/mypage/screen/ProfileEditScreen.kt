@@ -4,23 +4,17 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,24 +24,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
-import com.gildongmu.dduru.core.common.extension.noRippleClickable
 import com.gildongmu.dduru.core.common.state.UiState
-import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
-import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
+import com.gildongmu.dduru.core.common.util.rememberGalleryLauncher
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.register.profile.model.ProfileImageType
+import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
 import com.gildongmu.dduru.presentation.feature.mypage.component.LabelValueRow
+import com.gildongmu.dduru.presentation.feature.mypage.component.ProfileEditHeader
+import com.gildongmu.dduru.presentation.feature.mypage.component.ProfileEditTabRow
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.ProfileEditSideEffect
 import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.ProfileEditViewModel
 import com.gildongmu.dduru.presentation.feature.register.profile.component.NicknameInput
@@ -73,6 +68,12 @@ fun ProfileEditRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val errorToast = LocalDduruErrorToast.current
+    val galleryLauncher = rememberGalleryLauncher(onImageSelected = viewModel::onImageSelected)
+
+    LaunchedEffect(Unit) {
+        viewModel.loadProfile()
+    }
 
     LaunchedEffect(Unit) {
         viewModel.sideEffect.collect { sideEffect ->
@@ -80,6 +81,7 @@ fun ProfileEditRoute(
                 ProfileEditSideEffect.NavigateBack -> onBackClick()
                 is ProfileEditSideEffect.ShowMessage ->
                     Toast.makeText(context, sideEffect.message, Toast.LENGTH_SHORT).show()
+                is ProfileEditSideEffect.ShowError -> errorToast.show(sideEffect.toast)
             }
         }
     }
@@ -88,10 +90,17 @@ fun ProfileEditRoute(
 
     when (val state = uiState) {
         UiState.Loading, UiState.Empty -> DduruLoadingScreen()
-        UiState.Failure -> DduruFailureScreen(message = "프로필 정보를 불러오지 못했어요.")
+        UiState.Failure -> DduruServiceFailureScreen(
+            onRetryClick = viewModel::loadProfile,
+            onBackClick = onBackClick
+        )
         is UiState.Success -> {
             val data = state.data
-            val isAvatar = data.imageType == ProfileImageType.AVATAR
+            val backgroundColors = ProfileBackgroundColorList
+            val avatarImage: Any = data.avatarImageUrl
+                ?: data.profileImageUrl.takeIf { data.imageType == ProfileImageType.AVATAR }
+                ?: R.drawable.img_penguin_personallity
+
             ProfileEditScreen(
                 selectedTab = ProfileEditTab.INFO,
                 onTabClick = { tab ->
@@ -103,7 +112,7 @@ fun ProfileEditRoute(
                 },
                 imageOptions = listOf(
                     ProfileImageCropOption(
-                        image = data.profileImageUrl.takeIf { isAvatar } ?: R.drawable.img_penguin_personallity,
+                        image = avatarImage,
                         type = ProfileEditOption.CHARACTER,
                         scale = 1.6f,
                         offsetRatio = 0.16f
@@ -114,13 +123,19 @@ fun ProfileEditRoute(
                         type = ProfileEditOption.CUSTOM
                     )
                 ),
-                selectedImageOption = if (isAvatar) ProfileEditOption.CHARACTER else ProfileEditOption.CUSTOM,
-                selectedImageUri = null,
-                characterBackgroundColor = ProfileBackgroundColorList
-                    .firstOrNull { it.id == data.bgColorId }?.color
-                    ?: ProfileBackgroundColorList.first().color,
-                onImageOptionSelected = {},
-                onPhotoActionClick = {},
+                selectedImageOption = data.selectedOption,
+                selectedImageUri = data.selectedImageUri,
+                characterBackgroundColor = backgroundColors
+                    .firstOrNull { it.id == data.selectedBgColorId }?.color
+                    ?: backgroundColors.first().color,
+                onImageOptionSelected = { option -> viewModel.onImageOptionSelected(option.type) },
+                onPhotoActionClick = {
+                    if (data.selectedOption == ProfileEditOption.CHARACTER) {
+                        viewModel.onAvatarEditClick()
+                    } else {
+                        galleryLauncher.launch("image/*")
+                    }
+                },
                 nickname = data.nickname,
                 onNicknameChange = viewModel::onNicknameChange,
                 onRandomNicknameClick = viewModel::onRandomNicknameClick,
@@ -132,10 +147,40 @@ fun ProfileEditRoute(
                 isSaveEnabled = data.isSaveEnabled,
                 onBackClick = viewModel::onBackClick,
                 onSaveClick = viewModel::onSaveClick,
+                isCharacterLocked = data.isCharacterLocked,
+                showAvatarEditDialog = data.showAvatarEditDialog,
+                avatarEditBackgroundColor = backgroundColors
+                    .firstOrNull { it.id == data.editingBgColorId }?.color
+                    ?: backgroundColors.first().color,
+                avatarImage = avatarImage,
+                avatarName = data.avatarName,
+                onAvatarBackgroundColorSelected = { color ->
+                    backgroundColors.firstOrNull { it.color == color }?.let {
+                        viewModel.onAvatarBackgroundColorSelected(it.id)
+                    }
+                },
+                onAvatarEditConfirm = viewModel::onAvatarEditConfirm,
+                onAvatarEditDismiss = viewModel::onAvatarEditDismiss,
+                nicknameErrorMessage = data.nicknameErrorMessage.orEmpty(),
                 showLeaveConfirmDialog = data.showLeaveConfirmDialog,
                 onLeaveConfirmDismiss = viewModel::onLeaveConfirmDismiss,
                 onLeaveConfirm = viewModel::onLeaveConfirm
             )
+
+            if (data.showSaveFailedDialog) {
+                DduruConfirmDialog(
+                    title = "저장하지 못했어요",
+                    description = "연결이 원활하지 않아요.\n다시 시도해 주세요.",
+                    onDismiss = viewModel::onSaveFailedDismiss,
+                    onSecondButtonClick = viewModel::onSaveFailedRetry,
+                    firstButtonText = "뒤로가기",
+                    secondButtonText = "다시 시도",
+                    secondButtonBackgroundColor = DduruTheme.colors.gray900,
+                    secondButtonTextColor = DduruTheme.colors.gray0,
+                    secondButtonBorderColor = DduruTheme.colors.gray0.copy(alpha = 0.3f),
+                    dimAmount = 0.5f
+                )
+            }
         }
     }
 }
@@ -165,11 +210,12 @@ fun ProfileEditScreen(
     isCharacterLocked: Boolean = false,
     showAvatarEditDialog: Boolean = false,
     avatarEditBackgroundColor: Color = DduruTheme.colors.gray100,
-    avatarImageRes: Int = R.drawable.img_penguin_personallity,
+    avatarImage: Any = R.drawable.img_penguin_personallity,
     avatarName: String = "",
     onAvatarBackgroundColorSelected: (Color) -> Unit = {},
     onAvatarEditConfirm: () -> Unit = {},
     onAvatarEditDismiss: () -> Unit = {},
+    nicknameErrorMessage: String = "",
     showLeaveConfirmDialog: Boolean = false,
     onLeaveConfirmDismiss: () -> Unit = {},
     onLeaveConfirm: () -> Unit = {}
@@ -187,12 +233,12 @@ fun ProfileEditScreen(
                 .padding(top = 72.dp, bottom = 40.dp)
         ) {
             ProfileEditTabRow(
-                selectedTab = selectedTab,
-                onTabClick = onTabClick,
+                selectedIndex = selectedTab.ordinal,
+                onTabClick = { onTabClick(ProfileEditTab.entries[it]) },
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -205,7 +251,8 @@ fun ProfileEditScreen(
                     characterBackgroundColor = characterBackgroundColor,
                     isLocked = isCharacterLocked,
                     onOptionSelected = onImageOptionSelected,
-                    onActionClick = onPhotoActionClick
+                    onActionClick = onPhotoActionClick,
+                    useProfileEditStyle = true
                 )
             }
 
@@ -220,7 +267,8 @@ fun ProfileEditScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
                     NicknameInput(
                         text = nickname,
-                        validationMessage = "",
+                        useProfileEditStyle = true,
+                        validationMessage = nicknameErrorMessage,
                         onValueChange = onNicknameChange,
                         onRandomClick = onRandomNicknameClick
                     )
@@ -234,7 +282,7 @@ fun ProfileEditScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     Text(
                         text = "아래 정보는 회원가입 시 인증된 정보로, 수정할 수 없습니다.",
-                        style = DduruTheme.typography.Caption2,
+                        style = DduruTheme.typography.Caption2.copy(lineHeight = 14.4.sp),
                         color = DduruTheme.colors.gray500
                     )
 
@@ -248,155 +296,37 @@ fun ProfileEditScreen(
         }
 
         ProfileEditHeader(
-            title = "프로필 수정",
-            isSaveEnabled = isSaveEnabled,
             onBackClick = onBackClick,
-            onSaveClick = onSaveClick,
+            onConfirmClick = onSaveClick,
+            isConfirmEnabled = isSaveEnabled,
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
         if (showAvatarEditDialog) {
             ProfileCharacterCustomDialog(
                 selectedBg = avatarEditBackgroundColor,
-                characterImage = avatarImageRes,
+                characterImage = avatarImage,
                 avatarName = avatarName,
                 onBgColorSelected = onAvatarBackgroundColorSelected,
                 onConfirm = onAvatarEditConfirm,
-                onDismiss = onAvatarEditDismiss
+                onDismiss = onAvatarEditDismiss,
+                useProfileEditStyle = true
             )
         }
 
         if (showLeaveConfirmDialog) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                DduruConfirmDialog(
-                    title = "저장하지 않고 나갈까요?",
-                    description = "변경한 내용이 저장되지 않습니다.\n저장하지 않고 나가시겠어요?",
-                    onDismiss = onLeaveConfirmDismiss,
-                    onSecondButtonClick = onLeaveConfirm,
-                    firstButtonText = "계속 수정",
-                    secondButtonText = "나가기",
-                    secondButtonBackgroundColor = DduruTheme.colors.gray900,
-                    secondButtonTextColor = DduruTheme.colors.gray0
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileEditHeader(
-    title: String,
-    isSaveEnabled: Boolean,
-    onBackClick: () -> Unit,
-    onSaveClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(DduruTheme.colors.gray0, DduruTheme.colors.gray0.copy(alpha = 0f))
-                )
+            DduruConfirmDialog(
+                title = "저장하지 않고 나갈까요?",
+                description = "변경한 내용이 저장되지 않습니다.\n저장하지 않고 나가시겠어요?",
+                onDismiss = onLeaveConfirmDismiss,
+                onSecondButtonClick = onLeaveConfirm,
+                firstButtonText = "계속 수정",
+                secondButtonText = "나가기",
+                secondButtonBackgroundColor = DduruTheme.colors.gray900,
+                secondButtonTextColor = DduruTheme.colors.gray0,
+                secondButtonBorderColor = DduruTheme.colors.gray0.copy(alpha = 0.3f),
+                dimAmount = 0.5f
             )
-            .statusBarsPadding()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(48.dp)
-        ) {
-            ProfileEditFloatingButton(
-                iconRes = R.drawable.ic_chevron_left,
-                onClick = onBackClick,
-                backgroundColor = DduruTheme.colors.gray0.copy(alpha = 0.5f),
-                iconTint = DduruTheme.colors.gray900,
-                modifier = Modifier.align(Alignment.CenterStart)
-            )
-
-            Text(
-                text = title,
-                style = DduruTheme.typography.H1,
-                color = DduruTheme.colors.black,
-                modifier = Modifier.align(Alignment.Center)
-            )
-
-            ProfileEditFloatingButton(
-                iconRes = R.drawable.ic_check,
-                onClick = onSaveClick,
-                enabled = isSaveEnabled,
-                backgroundColor = if (isSaveEnabled) DduruTheme.colors.primary else DduruTheme.colors.gray200,
-                iconTint = if (isSaveEnabled) DduruTheme.colors.gray0 else DduruTheme.colors.gray400,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProfileEditFloatingButton(
-    iconRes: Int,
-    onClick: () -> Unit,
-    backgroundColor: Color,
-    iconTint: Color,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(backgroundColor)
-            .border(width = 1.dp, color = DduruTheme.colors.gray0.copy(alpha = 0.3f), shape = CircleShape)
-            .then(if (enabled) Modifier.noRippleClickable(onClick) else Modifier),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
-private fun ProfileEditTabRow(
-    selectedTab: ProfileEditTab,
-    onTabClick: (ProfileEditTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ProfileEditTab.entries.forEach { tab ->
-            val isSelected = tab == selectedTab
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(if (isSelected) DduruTheme.colors.black else DduruTheme.colors.gray50)
-                    .border(
-                        width = 1.dp,
-                        color = if (isSelected) Color.Transparent else DduruTheme.colors.gray100,
-                        shape = RoundedCornerShape(99.dp)
-                    )
-                    .noRippleClickable { onTabClick(tab) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = tab.label,
-                    style = DduruTheme.typography.Body4,
-                    color = if (isSelected) DduruTheme.colors.gray0 else DduruTheme.colors.gray600
-                )
-            }
         }
     }
 }

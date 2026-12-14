@@ -6,13 +6,17 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatImageViewerScreen
@@ -32,9 +36,18 @@ import com.gildongmu.dduru.presentation.feature.main.screen.MainScreen
 import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.MatchingCreatePostRoute
 import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.MatchingEditPostRoute
 import com.gildongmu.dduru.presentation.feature.matching.post.screen.MatchingDetailRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.BlockedListRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.CustomerCenterRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryCompleteScreen
+import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryDetailRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryWriteRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.MyPostsRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.ProfileEditPreferencesRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.ProfileEditRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.ProfileEditTravelStyleRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.SuperhostRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.TravelDestinationSelectRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.WishlistRoute
 import com.gildongmu.dduru.presentation.feature.poll.screen.JourneyPollRoute
 import com.gildongmu.dduru.presentation.feature.poll.screen.PollCreateRoute
 import com.gildongmu.dduru.presentation.feature.register.profile.screen.ProfileSettingRoute
@@ -42,6 +55,7 @@ import com.gildongmu.dduru.presentation.feature.register.screen.SignupRoute
 import com.gildongmu.dduru.presentation.feature.register.survey.SurveyMainScreen
 
 private const val PROFILE_EDIT_INFO_TAB_INDEX = 0
+private const val PROFILE_EDIT_DESTINATION_TAB_INDEX = 1
 private const val PROFILE_EDIT_STYLE_TAB_INDEX = 2
 
 @Composable
@@ -70,6 +84,17 @@ fun RootNavigation(
             rootBackStack.removeLastOrNull()
             rootBackStack.add(route)
         }
+        var matchingRequestId by rememberSaveable { mutableLongStateOf(0L) }
+        fun navigateToMatchingDestination(destinationId: Long) {
+            matchingRequestId += 1
+            replaceTop(
+                RootNavRoute.MainTab(
+                    bottomNavRoute = BottomNavRoute.Matching,
+                    initialDestinationId = destinationId,
+                    requestId = matchingRequestId
+                )
+            )
+        }
         LaunchedEffect(pendingNotificationRoute) {
             val route = pendingNotificationRoute ?: return@LaunchedEffect
             if (startDestination !is RootNavRoute.Login) {
@@ -88,6 +113,10 @@ fun RootNavigation(
 
         NavDisplay(
             backStack = rootBackStack,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
+            ),
             transitionSpec = {
                 ContentTransform(EnterTransition.None, ExitTransition.None)
             },
@@ -127,6 +156,10 @@ fun RootNavigation(
                         SignupRoute(
                             onSignupComplete = {
                                 rootBackStack.add(RootNavRoute.RegisterSurvey)
+                            },
+                            onLoginExpired = {
+                                rootBackStack.clear()
+                                rootBackStack.add(RootNavRoute.Login)
                             }
                         )
                     }
@@ -136,7 +169,10 @@ fun RootNavigation(
                             onSurveyComplete = {
                                 rootBackStack.add(RootNavRoute.RegisterProfile)
                             },
-                            onBackPressed = { navigateBack() }
+                            onBackPressed = { navigateBack() },
+                            onSurveySkipped = {
+                                rootBackStack.add(RootNavRoute.RegisterProfile)
+                            }
                         )
                     }
 
@@ -171,11 +207,22 @@ fun RootNavigation(
                                 rootBackStack.add(RootNavRoute.MatchingDetail(postId))
                             },
                             onNavigateToTravelStyleSurvey = {
-                                rootBackStack.add(RootNavRoute.TravelStyleSurvey)
+                                rootBackStack.add(RootNavRoute.TravelStyleSurvey(isRetake = false))
                             },
+                            onNavigateToTravelStyleResult = {
+                                rootBackStack.add(RootNavRoute.ProfileEditTravelStyle)
+                            },
+                            onNavigateToTravelPreferences = {
+                                rootBackStack.add(RootNavRoute.ProfileEditPreferences)
+                            },
+                            onNavigateToMatchingDestination = ::navigateToMatchingDestination,
                             onNavigateToJourneyDetail = { journeyId, initialFilter ->
                                 rootBackStack.add(RootNavRoute.JourneyDetail(journeyId, initialFilter))
-                            }
+                            },
+                            onNavigateToWishlist = { rootBackStack.add(RootNavRoute.Wishlist) },
+                            onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
+                            onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
+                            onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) }
                         )
                     }
 
@@ -201,12 +248,24 @@ fun RootNavigation(
                                 rootBackStack.add(RootNavRoute.MatchingDetail(postId))
                             },
                             onNavigateToTravelStyleSurvey = {
-                                rootBackStack.add(RootNavRoute.TravelStyleSurvey)
+                                rootBackStack.add(RootNavRoute.TravelStyleSurvey(isRetake = false))
                             },
+                            onNavigateToTravelStyleResult = {
+                                rootBackStack.add(RootNavRoute.ProfileEditTravelStyle)
+                            },
+                            onNavigateToTravelPreferences = {
+                                rootBackStack.add(RootNavRoute.ProfileEditPreferences)
+                            },
+                            onNavigateToMatchingDestination = ::navigateToMatchingDestination,
                             onNavigateToJourneyDetail = { journeyId, initialFilter ->
                                 rootBackStack.add(RootNavRoute.JourneyDetail(journeyId, initialFilter))
                             },
+                            onNavigateToWishlist = { rootBackStack.add(RootNavRoute.Wishlist) },
+                            onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
+                            onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
+                            onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) },
                             initialRoute = route.bottomNavRoute,
+                            initialDestinationId = route.initialDestinationId,
                             initialChatTab = route.initialChatTab ?: ChatTab.ALL
                         )
                     }
@@ -313,7 +372,7 @@ fun RootNavigation(
                                 replaceTop(RootNavRoute.ProfileEditPreferences)
                             },
                             onNavigateToStyleTab = {
-                                rootBackStack.add(RootNavRoute.TravelStyleSurvey)
+                                replaceTop(RootNavRoute.ProfileEditTravelStyle)
                             }
                         )
                     }
@@ -327,8 +386,27 @@ fun RootNavigation(
                             onTabClick = { index ->
                                 when (index) {
                                     PROFILE_EDIT_INFO_TAB_INDEX -> replaceTop(RootNavRoute.ProfileEdit)
-                                    PROFILE_EDIT_STYLE_TAB_INDEX -> rootBackStack.add(RootNavRoute.TravelStyleSurvey)
+                                    PROFILE_EDIT_STYLE_TAB_INDEX -> replaceTop(RootNavRoute.ProfileEditTravelStyle)
                                 }
+                            }
+                        )
+                    }
+
+                    is RootNavRoute.ProfileEditTravelStyle -> NavEntry(route) {
+                        ProfileEditTravelStyleRoute(
+                            onBackClick = { navigateBack() },
+                            onTabClick = { index ->
+                                when (index) {
+                                    PROFILE_EDIT_INFO_TAB_INDEX -> replaceTop(RootNavRoute.ProfileEdit)
+                                    PROFILE_EDIT_DESTINATION_TAB_INDEX ->
+                                        replaceTop(RootNavRoute.ProfileEditPreferences)
+                                }
+                            },
+                            onRetestClick = {
+                                rootBackStack.add(RootNavRoute.TravelStyleSurvey(isRetake = true))
+                            },
+                            onNoSurveyResult = {
+                                replaceTop(RootNavRoute.TravelStyleSurvey(isRetake = false))
                             }
                         )
                     }
@@ -340,7 +418,9 @@ fun RootNavigation(
                     is RootNavRoute.TravelStyleSurvey -> NavEntry(route) {
                         SurveyMainScreen(
                             onSurveyComplete = { navigateBack() },
-                            onBackPressed = { navigateBack() }
+                            onBackPressed = { navigateBack() },
+                            isFromMyPage = true,
+                            isRetake = route.isRetake
                         )
                     }
 
@@ -408,6 +488,70 @@ fun RootNavigation(
 
                     is RootNavRoute.JourneyVoteCompose -> NavEntry(route) {
                         JourneyPollRoute(onCloseClick = { navigateBack() })
+                    }
+
+                    is RootNavRoute.Wishlist -> NavEntry(route) {
+                        WishlistRoute(
+                            onBackClick = { navigateBack() },
+                            onCardClick = { postId -> rootBackStack.add(RootNavRoute.MatchingDetail(postId)) }
+                        )
+                    }
+
+                    is RootNavRoute.MyPosts -> NavEntry(route) {
+                        MyPostsRoute(
+                            onBackClick = { navigateBack() },
+                            onApplySuperhostClick = { rootBackStack.add(RootNavRoute.Superhost) },
+                            onPostClick = { postId -> rootBackStack.add(RootNavRoute.MatchingDetail(postId)) }
+                        )
+                    }
+
+                    is RootNavRoute.Superhost -> NavEntry(route) {
+                        SuperhostRoute(onBackClick = { navigateBack() })
+                    }
+
+                    is RootNavRoute.BlockedList -> NavEntry(route) {
+                        BlockedListRoute(onBackClick = { navigateBack() })
+                    }
+
+                    is RootNavRoute.CustomerCenter -> NavEntry(route) {
+                        CustomerCenterRoute(
+                            onBackClick = { navigateBack() },
+                            onNewInquiryClick = { rootBackStack.add(RootNavRoute.InquiryWrite()) },
+                            onInquiryClick = { inquiryId -> rootBackStack.add(RootNavRoute.InquiryDetail(inquiryId)) },
+                            initialSegmentIndex = route.initialSegmentIndex
+                        )
+                    }
+
+                    is RootNavRoute.InquiryWrite -> NavEntry(route) {
+                        InquiryWriteRoute(
+                            onBackClick = { navigateBack() },
+                            onCreated = { replaceTop(RootNavRoute.InquiryComplete) },
+                            onUpdated = { navigateBack() },
+                            inquiryId = route.inquiryId
+                        )
+                    }
+
+                    is RootNavRoute.InquiryDetail -> NavEntry(route) {
+                        InquiryDetailRoute(
+                            inquiryId = route.inquiryId,
+                            onBackClick = { navigateBack() },
+                            onEditClick = { rootBackStack.add(RootNavRoute.InquiryWrite(route.inquiryId)) },
+                            onNewInquiryClick = { rootBackStack.add(RootNavRoute.InquiryWrite()) }
+                        )
+                    }
+
+                    is RootNavRoute.InquiryComplete -> NavEntry(route) {
+                        InquiryCompleteScreen(
+                            onCloseClick = { navigateBack() },
+                            onViewInquiriesClick = {
+                                navigateBack()
+                                if (rootBackStack.lastOrNull() is RootNavRoute.CustomerCenter) {
+                                    replaceTop(RootNavRoute.CustomerCenter(initialSegmentIndex = 1))
+                                } else {
+                                    rootBackStack.add(RootNavRoute.CustomerCenter(initialSegmentIndex = 1))
+                                }
+                            }
+                        )
                     }
 
                     else -> NavEntry(route) {}

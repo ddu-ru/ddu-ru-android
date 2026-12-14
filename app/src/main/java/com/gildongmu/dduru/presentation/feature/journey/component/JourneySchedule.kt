@@ -150,7 +150,7 @@ fun JourneyScheduleItem(
         ) {
             if (startTime == null && endTime == null) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_menu),
+                    painter = painterResource(R.drawable.ic_list),
                     contentDescription = null,
                     tint = DduruTheme.colors.gray400,
                     modifier = Modifier
