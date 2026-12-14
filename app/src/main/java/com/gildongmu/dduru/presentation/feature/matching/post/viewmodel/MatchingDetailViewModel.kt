@@ -8,6 +8,7 @@ import com.gildongmu.dduru.data.remote.dto.response.post.ParticipationRequest
 import com.gildongmu.dduru.data.remote.service.PostService
 import com.gildongmu.dduru.domain.entity.post.PostLikeState
 import com.gildongmu.dduru.domain.repository.ChatRoomRepository
+import com.gildongmu.dduru.domain.repository.MyPageRepository
 import com.gildongmu.dduru.domain.repository.PostLikeRepository
 import com.gildongmu.dduru.presentation.feature.matching.post.effect.MatchingDetailSideEffect
 import com.gildongmu.dduru.presentation.feature.matching.post.uistate.MatchingDetailUiState
@@ -26,7 +27,8 @@ import kotlinx.coroutines.launch
 class MatchingDetailViewModel @Inject constructor(
     private val postService: PostService,
     private val postLikeRepository: PostLikeRepository,
-    private val chatRoomRepository: ChatRoomRepository
+    private val chatRoomRepository: ChatRoomRepository,
+    private val myPageRepository: MyPageRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState<MatchingDetailUiState>>(UiState.Loading)
     val uiState: StateFlow<UiState<MatchingDetailUiState>> = _uiState.asStateFlow()
@@ -102,6 +104,16 @@ class MatchingDetailViewModel @Inject constructor(
     fun onLikeClick() {
         val current = (_uiState.value as? UiState.Success)?.data ?: return
         postLikeRepository.toggleLike(current.id, !current.hasLiked)
+    }
+
+    fun blockAuthor() {
+        val current = (_uiState.value as? UiState.Success)?.data ?: return
+        if (current.isOwner || current.author.userId <= 0L) return
+        viewModelScope.launch {
+            myPageRepository.blockUser(current.author.userId)
+                .onSuccess { _sideEffect.emit(MatchingDetailSideEffect.BlockedUser) }
+                .onFailure { _sideEffect.emit(MatchingDetailSideEffect.ShowMessage("사용자를 차단하지 못했어요.")) }
+        }
     }
 
     private fun MatchingDetailUiState.applyLikeState(
