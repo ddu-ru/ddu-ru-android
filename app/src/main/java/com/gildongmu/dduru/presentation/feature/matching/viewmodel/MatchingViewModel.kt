@@ -47,6 +47,7 @@ class MatchingViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private var savedState = MatchingUiState()
     private var searchJob: Job? = null
     private var postLoadJob: Job? = null
     private var likeVersionAtLoad = 0L
@@ -63,6 +64,7 @@ class MatchingViewModel @Inject constructor(
         val initialState = MatchingUiState(
             filters = MatchingFilterOptions(destinationId = initialDestinationId)
         )
+        savedState = initialState
         _uiState.value = UiState.Success(initialState)
         loadDestinationOptions()
         loadPosts()
@@ -160,21 +162,21 @@ class MatchingViewModel @Inject constructor(
     }
 
     private fun updateMatchingUiState(reducer: MatchingUiState.() -> MatchingUiState) {
-        val currentState = _uiState.value
-
-        if (currentState is UiState.Success) {
-            _uiState.value = UiState.Success(currentState.data.reducer())
+        savedState = savedState.reducer()
+        if (_uiState.value is UiState.Success) {
+            _uiState.value = UiState.Success(savedState)
         }
     }
 
     private fun loadPosts(append: Boolean = false, showLoading: Boolean = true): Job {
         postLoadJob?.cancel()
         if (!append) updateMatchingUiState { copy(isLoadingMore = false) }
+        val current = savedState
         return viewModelScope.launch {
             val likeVersionAtRequest = postLikeRepository.currentVersion
-            val current = (_uiState.value as? UiState.Success)?.data ?: MatchingUiState()
             if (append) {
-                _uiState.value = UiState.Success(current.copy(isLoadingMore = true))
+                savedState = current.copy(isLoadingMore = true)
+                _uiState.value = UiState.Success(savedState)
             } else if (showLoading) {
                 _uiState.value = UiState.Loading
             }
@@ -196,11 +198,10 @@ class MatchingViewModel @Inject constructor(
                     sort = current.selectedSort.toSortCode()
                 )
                 val data = response.data ?: error("게시글 목록 응답이 비어있어요.")
-                val latest = (_uiState.value as? UiState.Success)?.data ?: current
+                val latest = savedState
                 if (!append) likeVersionAtLoad = likeVersionAtRequest
                 val responsePosts = data.posts.map { it.toUiModel() }
-                _uiState.value = UiState.Success(
-                    latest.copy(
+                savedState = latest.copy(
                         posts = (if (append) latest.posts + responsePosts else responsePosts)
                             .applyLikeStates(postLikeRepository.likeStates.value),
                         destinationOptions = destinationOptions,
@@ -209,7 +210,7 @@ class MatchingViewModel @Inject constructor(
                         hasNext = data.hasNext,
                         isLoadingMore = false
                     )
-                )
+                _uiState.value = UiState.Success(savedState)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {

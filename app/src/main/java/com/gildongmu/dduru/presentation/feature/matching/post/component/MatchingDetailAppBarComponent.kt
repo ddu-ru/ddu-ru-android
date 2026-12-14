@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
@@ -163,7 +164,7 @@ fun MatchingDetailTopActionButton(
                 if (isOwner && isMoreMenuVisible) {
                     Popup(
                         alignment = Alignment.TopEnd,
-                        offset = IntOffset(0, 28),
+                        offset = IntOffset(0, with(LocalDensity.current) { 28.dp.roundToPx() }),
                         onDismissRequest = { isMoreMenuVisible = false },
                         properties = PopupProperties(focusable = true)
                     ) {

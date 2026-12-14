@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -46,6 +47,7 @@ class MatchingDetailViewModel @Inject constructor(
 
     private var loadedPostId: Long? = null
     private var isDeleting = false
+    private var contactPostId: Long? = null
 
     fun loadMatchingDetail(postId: Long, forceRefresh: Boolean = false) {
         if (!forceRefresh && loadedPostId == postId && _uiState.value is UiState.Success) return
@@ -61,6 +63,7 @@ class MatchingDetailViewModel @Inject constructor(
                     _uiState.value = UiState.Success(
                         MatchingDetailUiState(
                             id = post.id,
+                            isContactRequesting = contactPostId == post.id,
                             title = post.title,
                             content = post.content,
                             status = if (post.status == "CLOSED") com.gildongmu.dduru.presentation.feature.matching.post.uistate.MatchingPostRecruitStatus.CLOSED else com.gildongmu.dduru.presentation.feature.matching.post.uistate.MatchingPostRecruitStatus.OPEN,
@@ -135,19 +138,29 @@ class MatchingDetailViewModel @Inject constructor(
 
     fun onContactClick(postId: Long) {
         val current = (_uiState.value as? UiState.Success)?.data ?: return
-        if (current.isContactRequesting) return
+        if (current.id != postId || contactPostId != null || current.isContactRequesting) return
 
+        contactPostId = postId
+        _uiState.update { state ->
+            val detail = (state as? UiState.Success)?.data
+            if (detail?.id == postId) UiState.Success(detail.copy(isContactRequesting = true)) else state
+        }
         viewModelScope.launch {
-            _uiState.value = UiState.Success(current.copy(isContactRequesting = true))
-            chatRoomRepository.createPrivateChatRoom(postId)
-                .onSuccess { chatRoom ->
-                    _uiState.value = UiState.Success(current.copy(isContactRequesting = false))
+            try {
+                val result = chatRoomRepository.createPrivateChatRoom(postId)
+                if (loadedPostId != postId) return@launch
+                result.onSuccess { chatRoom ->
                     _sideEffect.emit(MatchingDetailSideEffect.NavigateToChatRoom(chatRoom))
-                }
-                .onFailure { error ->
-                    _uiState.value = UiState.Success(current.copy(isContactRequesting = false))
+                }.onFailure { error ->
                     _sideEffect.emit(MatchingDetailSideEffect.ShowMessage(error.toContactErrorMessage()))
                 }
+            } finally {
+                contactPostId = null
+                _uiState.update { state ->
+                    val detail = (state as? UiState.Success)?.data
+                    if (detail?.id == postId) UiState.Success(detail.copy(isContactRequesting = false)) else state
+                }
+            }
         }
     }
 
