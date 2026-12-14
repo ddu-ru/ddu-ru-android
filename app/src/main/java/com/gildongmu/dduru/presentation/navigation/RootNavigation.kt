@@ -6,7 +6,9 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -20,6 +22,7 @@ import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatImageViewerScreen
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatRoomMenuRoute
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatRoomRoute
+import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatTab
 import com.gildongmu.dduru.presentation.feature.home.screen.HomeMenuRoute
 import com.gildongmu.dduru.presentation.feature.home.screen.HomeNotificationRoute
 import com.gildongmu.dduru.presentation.feature.journey.screen.JourneyAdminRoute
@@ -67,6 +70,7 @@ fun RootNavigation(
         DduruLoadingScreen()
     } else {
         val rootBackStack = rememberNavBackStack(startDestination!!)
+        var matchingRefreshVersion by remember { mutableIntStateOf(0) }
         LaunchedEffect(startDestination) {
             rootBackStack.clear()
             rootBackStack.add(startDestination!!)
@@ -183,6 +187,7 @@ fun RootNavigation(
 
                     is RootNavRoute.Main -> NavEntry(route) {
                         MainScreen(
+                            matchingRefreshVersion = matchingRefreshVersion,
                             onNavigateToHomeNotification = {
                                 rootBackStack.add(RootNavRoute.HomeNotification)
                             },
@@ -223,6 +228,7 @@ fun RootNavigation(
 
                     is RootNavRoute.MainTab -> NavEntry(route) {
                         MainScreen(
+                            matchingRefreshVersion = matchingRefreshVersion,
                             onNavigateToHomeNotification = {
                                 rootBackStack.add(RootNavRoute.HomeNotification)
                             },
@@ -259,7 +265,8 @@ fun RootNavigation(
                             onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
                             onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) },
                             initialRoute = route.bottomNavRoute,
-                            initialDestinationId = route.initialDestinationId
+                            initialDestinationId = route.initialDestinationId,
+                            initialChatTab = route.initialChatTab ?: ChatTab.ALL
                         )
                     }
 
@@ -325,14 +332,29 @@ fun RootNavigation(
                     is RootNavRoute.MatchingDetail -> NavEntry(route) {
                         MatchingDetailRoute(
                             postId = route.postId,
+                            refreshVersion = matchingRefreshVersion,
                             onBackClick = { navigateBack() },
-                            onOverflowClick = {
+                            onEditClick = {
                                 rootBackStack.add(RootNavRoute.MatchingEditPost(route.postId))
+                            },
+                            onDeleteClick = {
+                                matchingRefreshVersion++
+                                rootBackStack.clear()
+                                rootBackStack.add(RootNavRoute.MainTab(BottomNavRoute.Matching))
                             },
                             onShareClick = {},
                             onProfileClick = {},
-                            onContactClick = {},
-                            onBottomActionClick = {}
+                            onNavigateToChatRoom = { chatRoomId ->
+                                rootBackStack.add(RootNavRoute.ChatRoom(chatRoomId))
+                            },
+                            onBottomActionClick = {
+                                rootBackStack.add(
+                                    RootNavRoute.MainTab(
+                                        bottomNavRoute = BottomNavRoute.Chat,
+                                        initialChatTab = ChatTab.REQUEST
+                                    )
+                                )
+                            }
                         )
                     }
 
@@ -340,7 +362,10 @@ fun RootNavigation(
                         MatchingEditPostRoute(
                             postId = route.postId,
                             onBackClick = { navigateBack() },
-                            onSaveClick = { navigateBack() }
+                            onSaveClick = {
+                                matchingRefreshVersion++
+                                navigateBack()
+                            }
                         )
                     }
 

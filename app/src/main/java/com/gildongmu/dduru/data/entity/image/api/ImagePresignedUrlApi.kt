@@ -22,6 +22,11 @@ interface ImagePresignedUrlApi {
         @Body request: ImageUploadRequest
     ): ApiResponse<List<ImagePresignedUrlResponse>>
 
+    @POST("api/v1/images/posts/presigned-url")
+    suspend fun createPostPresignedUrls(
+        @Body request: ImageUploadRequest
+    ): ApiResponse<List<ImagePresignedUrlResponse>>
+
     @POST("api/v1/images/inquiries/presigned-url")
     suspend fun createInquiryPresignedUrl(
         @Body request: ImageUploadRequest

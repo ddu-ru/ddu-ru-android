@@ -24,6 +24,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatMainRoute
+import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatTab
 import com.gildongmu.dduru.presentation.feature.home.HomeRoute
 import com.gildongmu.dduru.presentation.feature.journey.component.JourneyDetailFilterType
 import com.gildongmu.dduru.presentation.feature.journey.screen.JourneyRoute
@@ -53,7 +54,9 @@ fun MainScreen(
     onNavigateToBlockedList: () -> Unit = {},
     onNavigateToCustomerCenter: () -> Unit = {},
     initialRoute: BottomNavRoute = BottomNavRoute.Home,
-    initialDestinationId: Long? = null
+    initialDestinationId: Long? = null,
+    matchingRefreshVersion: Int = 0,
+    initialChatTab: ChatTab = ChatTab.ALL
 ) {
     val bottomNavItems = remember {
         listOf(
@@ -124,6 +127,7 @@ fun MainScreen(
                                     pendingInitialDestinationId = null
                                 }
                             },
+                            refreshVersion = matchingRefreshVersion,
                             navigateToNotification = onNavigateToHomeNotification,
                             navigateToMenu = onNavigateToHomeMenu,
                             navigateToCreatePost = onNavigateToMatchingCreatePost,
@@ -150,7 +154,8 @@ fun MainScreen(
                                 navigateToBottomRoute(BottomNavRoute.Matching)
                             },
                             onNavigateToCreatePost = onNavigateToMatchingCreatePost,
-                            onNavigateToMyPosts = onNavigateToMyPosts
+                            onNavigateToMyPosts = onNavigateToMyPosts,
+                            initialTab = initialChatTab
                         )
                     }
                     is BottomNavRoute.Journey -> NavEntry(route) {
