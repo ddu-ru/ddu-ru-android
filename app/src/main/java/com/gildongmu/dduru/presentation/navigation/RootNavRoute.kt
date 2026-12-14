@@ -72,6 +72,12 @@ sealed interface RootNavRoute : NavKey {
 
     @Serializable data object MyPosts : RootNavRoute
 
+    @Serializable data object AccountSettings : RootNavRoute
+
+    @Serializable data object Withdraw : RootNavRoute
+
+    @Serializable data object WithdrawComplete : RootNavRoute
+
     @Serializable data object Superhost : RootNavRoute
 
     @Serializable data object BlockedList : RootNavRoute

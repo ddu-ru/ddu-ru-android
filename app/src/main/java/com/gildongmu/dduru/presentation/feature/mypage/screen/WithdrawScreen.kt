@@ -32,15 +32,13 @@ import com.gildongmu.dduru.presentation.feature.mypage.component.WithdrawNoticeS
 import com.gildongmu.dduru.presentation.feature.mypage.component.WithdrawWarningBox
 
 private val CautionItems = listOf(
-    "진행 중인 여행에서 자동으로 나가게 됩니다.",
-    "작성한 모집글과 후기가 모두 삭제됩니다.",
-    "동일 계정 재가입은 30일 후에 가능합니다.",
+    "진행 중이거나 예정된 여정의 호스트라면 먼저 여정을 정리해야 합니다.",
+    "작성한 콘텐츠와 운영 이력은 '탈퇴한 사용자'로 남습니다.",
     "탈퇴 후에는 데이터 복구가 불가합니다."
 )
 
 private val DataDeletionItems = listOf(
-    "프로필 정보, 여행 이력, 채팅 내용이 즉시 삭제됩니다.",
-    "관련 법령에 따라 일부 정보(결제·분쟁 이력 등)는 최대 5년간 보관될 수 있습니다."
+    "개인정보와 인증·알림 데이터가 제거되고 계정이 익명화됩니다."
 )
 
 @Composable
@@ -75,7 +73,7 @@ fun WithdrawScreen(
             Column(verticalArrangement = Arrangement.spacedBy(64.dp)) {
                 WithdrawWarningBox(
                     title = "탈퇴 전 꼭 확인해주세요",
-                    description = "탈퇴 시 계정 및 모든 데이터가 삭제되며, 복구할 수 없습니다.\n탈퇴 전 아래 내용을 꼭 확인해주세요."
+                    description = "탈퇴 시 계정이 익명화되고 개인정보가 제거됩니다.\n탈퇴 전 아래 내용을 꼭 확인해주세요."
                 )
 
                 WithdrawNoticeSection(

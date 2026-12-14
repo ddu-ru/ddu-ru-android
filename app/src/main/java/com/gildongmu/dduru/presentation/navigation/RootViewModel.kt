@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gildongmu.dduru.data.local.TokenLocalDataSource
 import com.gildongmu.dduru.data.remote.interceptor.TokenAuthenticator
+import com.gildongmu.dduru.domain.repository.ChatRoomRepository
+import com.gildongmu.dduru.domain.repository.MyPageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -17,7 +19,9 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class RootViewModel @Inject constructor(
     private val tokenLocalDataSource: TokenLocalDataSource,
-    private val tokenAuthenticator: TokenAuthenticator
+    private val tokenAuthenticator: TokenAuthenticator,
+    private val chatRoomRepository: ChatRoomRepository,
+    private val myPageRepository: MyPageRepository
 ) : ViewModel() {
 
     private val _startDestination = MutableStateFlow<RootNavRoute?>(null)
@@ -54,6 +58,10 @@ class RootViewModel @Inject constructor(
                 Log.e("RootViewModel", "Failed to resolve start destination", e)
 
                 RootNavRoute.Login
+            }
+            if (_startDestination.value == RootNavRoute.Login) {
+                chatRoomRepository.clearChatRoomCache()
+                myPageRepository.clearOverviewCache()
             }
         }
     }

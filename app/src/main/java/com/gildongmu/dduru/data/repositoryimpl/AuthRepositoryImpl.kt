@@ -7,6 +7,8 @@ import com.gildongmu.dduru.data.remote.datasource.GoogleAuthDataSource
 import com.gildongmu.dduru.data.remote.dto.request.LoginRequest
 import com.gildongmu.dduru.domain.repository.AuthRepository
 import com.gildongmu.dduru.domain.repository.FcmTokenRepository
+import com.gildongmu.dduru.domain.repository.ChatRoomRepository
+import com.gildongmu.dduru.domain.repository.MyPageRepository
 import javax.inject.Inject
 import timber.log.Timber
 
@@ -14,7 +16,9 @@ class AuthRepositoryImpl @Inject constructor(
     private val authDataSource: AuthDataSource,
     private val tokenLocalDataSource: TokenLocalDataSource,
     private val googleAuthDataSource: GoogleAuthDataSource,
-    private val fcmTokenRepository: FcmTokenRepository
+    private val fcmTokenRepository: FcmTokenRepository,
+    private val chatRoomRepository: ChatRoomRepository,
+    private val myPageRepository: MyPageRepository
 ) : AuthRepository {
 
     override suspend fun loginWithKakao(idToken: String): Result<Boolean> {
@@ -30,6 +34,7 @@ class AuthRepositoryImpl @Inject constructor(
             )
 
             tokenLocalDataSource.saveTokens(data.accessToken, data.refreshToken)
+            clearScreenCaches()
             registerFcmToken()
             Result.success(data.isNewUser)
         } catch (e: Exception) {
@@ -55,6 +60,7 @@ class AuthRepositoryImpl @Inject constructor(
                     data.accessToken,
                     data.refreshToken
                 )
+                clearScreenCaches()
                 registerFcmToken()
                 Result.success(data.isNewUser)
             } else {
@@ -70,6 +76,11 @@ class AuthRepositoryImpl @Inject constructor(
             .onFailure { throwable ->
                 Timber.e(throwable, "Failed to register FCM token")
             }
+    }
+
+    private fun clearScreenCaches() {
+        chatRoomRepository.clearChatRoomCache()
+        myPageRepository.clearOverviewCache()
     }
 
     private companion object {

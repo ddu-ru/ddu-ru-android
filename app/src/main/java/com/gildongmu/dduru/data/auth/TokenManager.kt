@@ -5,6 +5,8 @@ import com.gildongmu.dduru.data.local.TokenLocalDataSource
 import com.gildongmu.dduru.data.remote.dto.request.RefreshTokenRequest
 import com.gildongmu.dduru.data.remote.service.AuthService
 import com.gildongmu.dduru.domain.repository.FcmTokenRepository
+import com.gildongmu.dduru.domain.repository.MyPageRepository
+import com.gildongmu.dduru.domain.repository.ChatRoomRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
@@ -12,7 +14,9 @@ import timber.log.Timber
 class TokenManager @Inject constructor(
     private val authService: AuthService,
     private val tokenLocalDataSource: TokenLocalDataSource,
-    private val fcmTokenRepository: FcmTokenRepository
+    private val fcmTokenRepository: FcmTokenRepository,
+    private val myPageRepository: MyPageRepository,
+    private val chatRoomRepository: ChatRoomRepository
 ) {
 
     suspend fun refreshToken(): Boolean {
@@ -51,6 +55,8 @@ class TokenManager @Inject constructor(
             val response = authService.logout()
             if (response.isSuccessful) {
                 tokenLocalDataSource.clearTokens()
+                myPageRepository.clearOverviewCache()
+                chatRoomRepository.clearChatRoomCache()
                 true
             } else {
                 Log.e("TokenManager", "로그아웃 실패 ${response.code()}")
@@ -60,6 +66,19 @@ class TokenManager @Inject constructor(
             Log.e("TokenManager", "로그아웃 실패 ${e.message}")
             false
         }
+    }
+
+    suspend fun withdraw(): Int = try {
+        val response = authService.withdraw()
+        if (response.code() == 204) {
+            tokenLocalDataSource.clearTokens()
+            myPageRepository.clearOverviewCache()
+            chatRoomRepository.clearChatRoomCache()
+        }
+        response.code()
+    } catch (e: Exception) {
+        Log.e("TokenManager", "회원탈퇴 실패", e)
+        -1
     }
 
     private companion object {

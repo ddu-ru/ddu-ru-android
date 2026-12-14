@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +38,12 @@ import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.Match
 import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.MatchingEditPostRoute
 import com.gildongmu.dduru.presentation.feature.matching.post.screen.MatchingDetailRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.BlockedListRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.AccountSettingsRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.AccountSettingsViewModel
+import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawScreen
+import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawCompleteScreen
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.mypage.screen.CustomerCenterRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryCompleteScreen
 import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryDetailRoute
@@ -221,6 +228,7 @@ fun RootNavigation(
                             },
                             onNavigateToWishlist = { rootBackStack.add(RootNavRoute.Wishlist) },
                             onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
+                            onNavigateToAccountSettings = { rootBackStack.add(RootNavRoute.AccountSettings) },
                             onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
                             onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) }
                         )
@@ -262,12 +270,59 @@ fun RootNavigation(
                             },
                             onNavigateToWishlist = { rootBackStack.add(RootNavRoute.Wishlist) },
                             onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
+                            onNavigateToAccountSettings = { rootBackStack.add(RootNavRoute.AccountSettings) },
                             onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
                             onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) },
                             initialRoute = route.bottomNavRoute,
                             initialDestinationId = route.initialDestinationId,
                             initialChatTab = route.initialChatTab ?: ChatTab.ALL
                         )
+                    }
+
+                    is RootNavRoute.AccountSettings -> NavEntry(route) {
+                        AccountSettingsRoute(
+                            onBackClick = { navigateBack() },
+                            onWithdrawClick = { rootBackStack.add(RootNavRoute.Withdraw) },
+                            onLogoutSuccess = {
+                                rootBackStack.clear()
+                                rootBackStack.add(RootNavRoute.Login)
+                            }
+                        )
+                    }
+
+                    is RootNavRoute.Withdraw -> NavEntry(route) {
+                        var isAgreed by rememberSaveable { mutableStateOf(false) }
+                        var showConfirm by rememberSaveable { mutableStateOf(false) }
+                        val snackbar = LocalDduruErrorToast.current
+                        val accountViewModel: AccountSettingsViewModel = hiltViewModel()
+                        WithdrawScreen(
+                            isAgreed = isAgreed,
+                            onAgreedChange = { isAgreed = it },
+                            onBackClick = { navigateBack() },
+                            onWithdrawClick = { if (isAgreed) showConfirm = true },
+                            showConfirmDialog = showConfirm,
+                            onConfirmDialogDismiss = { showConfirm = false },
+                            onWithdrawConfirm = {
+                                showConfirm = false
+                                accountViewModel.withdraw { status ->
+                                    when (status) {
+                                        204 -> {
+                                            rootBackStack.clear()
+                                            rootBackStack.add(RootNavRoute.WithdrawComplete)
+                                        }
+                                        409 -> snackbar.show(DduruToastMessage("회원탈퇴 불가", "호스트인 여정을 먼저 정리해 주세요"))
+                                        else -> snackbar.show(DduruToastMessage("회원탈퇴 실패", "잠시 후 다시 시도해 주세요"))
+                                    }
+                                }
+                            }
+                        )
+                    }
+
+                    is RootNavRoute.WithdrawComplete -> NavEntry(route) {
+                        WithdrawCompleteScreen(onMainClick = {
+                            rootBackStack.clear()
+                            rootBackStack.add(RootNavRoute.Login)
+                        })
                     }
 
                     is RootNavRoute.HomeNotification -> NavEntry(route) {

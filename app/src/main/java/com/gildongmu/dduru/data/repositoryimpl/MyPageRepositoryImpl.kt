@@ -36,6 +36,13 @@ class MyPageRepositoryImpl @Inject constructor(
     private val postService: PostService
 ) : MyPageRepository {
 
+    override var cachedOverview: MyPageOverview? = null
+        private set
+
+    override fun clearOverviewCache() {
+        cachedOverview = null
+    }
+
     override suspend fun getOverview(): Result<MyPageOverview> = apiRequest {
         val data = myPageService.getOverview().requireData()
         val preference = data.travelPreferences.toEntity()
@@ -50,7 +57,7 @@ class MyPageRepositoryImpl @Inject constructor(
             travelStyleSummary = data.travelStyleSummary?.let {
                 TravelStyleSummary(name = it.name, description = it.description, tags = it.tags)
             }
-        )
+        ).also { cachedOverview = it }
     }
 
     override suspend fun getLikedPosts(cursor: Long?): Result<MyPagePostPage> = apiRequest {
@@ -142,6 +149,10 @@ class MyPageRepositoryImpl @Inject constructor(
             nextCursor = data.nextCursor,
             hasNext = data.hasNext
         )
+    }
+
+    override suspend fun blockUser(userId: Long): Result<Unit> = apiRequest {
+        myPageService.blockUser(userId).requireSuccess()
     }
 
     override suspend fun unblockUser(userId: Long): Result<Unit> = apiRequest {
