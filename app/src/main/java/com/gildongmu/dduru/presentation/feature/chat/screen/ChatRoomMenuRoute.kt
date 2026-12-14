@@ -1,10 +1,10 @@
 package com.gildongmu.dduru.presentation.feature.chat.screen
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.presentation.feature.chat.viewmodel.ChatRoomMenuViewModel
@@ -16,7 +16,7 @@ fun ChatRoomMenuRoute(
     viewModel: ChatRoomMenuViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val snackbar = LocalDduruErrorToast.current
 
     LaunchedEffect(chatRoomId) {
         viewModel.load(chatRoomId)
@@ -24,7 +24,7 @@ fun ChatRoomMenuRoute(
 
     LaunchedEffect(Unit) {
         viewModel.message.collect { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            snackbar.show(DduruToastMessage("알림", message))
         }
     }
 

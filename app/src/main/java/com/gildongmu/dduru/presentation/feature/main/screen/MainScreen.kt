@@ -51,6 +51,7 @@ fun MainScreen(
     onNavigateToJourneyDetail: (Long, String?) -> Unit,
     onNavigateToWishlist: () -> Unit = {},
     onNavigateToMyPosts: () -> Unit = {},
+    onNavigateToAccountSettings: () -> Unit = {},
     onNavigateToBlockedList: () -> Unit = {},
     onNavigateToCustomerCenter: () -> Unit = {},
     initialRoute: BottomNavRoute = BottomNavRoute.Home,
@@ -144,7 +145,8 @@ fun MainScreen(
                             onWishlistClick = onNavigateToWishlist,
                             onMyPostsClick = onNavigateToMyPosts,
                             onBlockedListClick = onNavigateToBlockedList,
-                            onCustomerCenterClick = onNavigateToCustomerCenter
+                            onCustomerCenterClick = onNavigateToCustomerCenter,
+                            onAccountClick = onNavigateToAccountSettings
                         )
                     }
                     is BottomNavRoute.Chat -> NavEntry(route) {
@@ -162,8 +164,11 @@ fun MainScreen(
                         JourneyRoute(
                             onNotificationClick = onNavigateToHomeNotification,
                             onMoreClick = onNavigateToHomeMenu,
+                            onExploreClick = { navigateToBottomRoute(BottomNavRoute.Matching) },
                             onCreateJourneyClick = onNavigateToMatchingCreatePost,
                             onJourneyClick = { journeyId -> onNavigateToJourneyDetail(journeyId, null) },
+                            onPastJourneyAllClick = { navigateToBottomRoute(BottomNavRoute.Journey) },
+                            onPastJourneyClick = { journeyId -> onNavigateToJourneyDetail(journeyId, null) },
                             onScheduleAllClick = { journeyId ->
                                 onNavigateToJourneyDetail(journeyId, JourneyDetailFilterType.SCHEDULE.name)
                             },

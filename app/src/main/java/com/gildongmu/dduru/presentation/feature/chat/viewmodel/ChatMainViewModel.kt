@@ -43,7 +43,18 @@ class ChatMainViewModel @Inject constructor(
     private val stompChatClient: StompChatClient
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<UiState<ChatMainUiState>>(UiState.Loading)
+    private val _uiState = MutableStateFlow<UiState<ChatMainUiState>>(
+        chatRoomRepository.cachedChatRooms(ChatSortOption.ALL.name)?.let { cached ->
+            UiState.Success(
+                ChatMainUiState(
+                    chatRooms = cached.chatRooms.map { it.toUiModel() }.sortedForList(),
+                    selectedSort = ChatSortOption.ALL,
+                    nextCursor = cached.nextCursor,
+                    hasNext = cached.hasNext
+                )
+            )
+        } ?: UiState.Loading
+    )
     val uiState: StateFlow<UiState<ChatMainUiState>> = _uiState.asStateFlow()
 
     private val _sideEffect = MutableSharedFlow<ChatMainSideEffect>()
@@ -70,6 +81,16 @@ class ChatMainViewModel @Inject constructor(
     fun onSortSelected(option: ChatSortOption) {
         if (option == selectedSort) return
         selectedSort = option
+        chatRoomRepository.cachedChatRooms(option.name)?.let { cached ->
+            _uiState.value = UiState.Success(
+                ChatMainUiState(
+                    chatRooms = cached.chatRooms.map { it.toUiModel() }.sortedForList(),
+                    selectedSort = option,
+                    nextCursor = cached.nextCursor,
+                    hasNext = cached.hasNext
+                )
+            )
+        }
         loadChatRooms()
     }
 
