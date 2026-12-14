@@ -243,7 +243,9 @@ private fun CalendarDayCell(
                     Modifier.background(color = color, shape = shape)
                 } ?: Modifier
             )
-            .then(if (!isCurrentMonth || (useProfileEditStyle && isDisabledPastDate)) Modifier.alpha(0.1f) else Modifier)
+            .then(
+                if (!isCurrentMonth || (useProfileEditStyle && isDisabledPastDate)) Modifier.alpha(0.1f) else Modifier
+            )
             .then(if (isEnabled) Modifier.noRippleClickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
