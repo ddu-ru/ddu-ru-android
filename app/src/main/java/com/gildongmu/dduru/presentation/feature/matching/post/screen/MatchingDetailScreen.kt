@@ -85,14 +85,15 @@ fun MatchingDetailRoute(
     onNavigateToChatRoom: (Long) -> Unit,
     onBottomActionClick: () -> Unit,
     modifier: Modifier = Modifier,
+    refreshVersion: Int = 0,
     viewModel: MatchingDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(postId) {
-        viewModel.loadMatchingDetail(postId)
+    LaunchedEffect(postId, refreshVersion) {
+        viewModel.loadMatchingDetail(postId, forceRefresh = refreshVersion > 0)
     }
 
     LaunchedEffect(Unit) {

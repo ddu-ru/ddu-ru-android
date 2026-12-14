@@ -1,5 +1,9 @@
 package com.gildongmu.dduru.presentation.feature.matching.createPost.screen
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,6 +87,16 @@ fun MatchingEditPostRoute(
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
     val galleryLauncher = rememberGalleryLauncher(viewModel::onThumbnailImageSelected)
+    val context = LocalContext.current
+    val isSubmitting = (uiState as? UiState.Success)?.data?.isSubmitting == true
+    BackHandler(enabled = isSubmitting) {}
+
+    LaunchedEffect(viewModel) {
+        viewModel.saveEvents.collect { success ->
+            if (success) onSaveClick()
+            else Toast.makeText(context, "게시글을 저장하지 못했어요. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     LaunchedEffect(postId) {
         viewModel.loadPost(postId)
@@ -97,8 +111,8 @@ fun MatchingEditPostRoute(
         )
         is UiState.Success -> MatchingEditPostScreen(
             uiState = state.data,
-            onBackClick = onBackClick,
-            onSaveClick = onSaveClick,
+            onBackClick = { if (!isSubmitting) onBackClick() },
+            onSaveClick = viewModel::savePost,
             onDateSectionAction = viewModel::onDateSectionAction,
             onRecruitmentSectionUiStateChange = viewModel::onRecruitmentSectionUiStateChange,
             onAgeSectionUiStateChange = viewModel::onAgeSectionUiStateChange,

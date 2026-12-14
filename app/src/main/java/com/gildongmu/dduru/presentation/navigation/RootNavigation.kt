@@ -332,6 +332,7 @@ fun RootNavigation(
                     is RootNavRoute.MatchingDetail -> NavEntry(route) {
                         MatchingDetailRoute(
                             postId = route.postId,
+                            refreshVersion = matchingRefreshVersion,
                             onBackClick = { navigateBack() },
                             onEditClick = {
                                 rootBackStack.add(RootNavRoute.MatchingEditPost(route.postId))
@@ -361,7 +362,10 @@ fun RootNavigation(
                         MatchingEditPostRoute(
                             postId = route.postId,
                             onBackClick = { navigateBack() },
-                            onSaveClick = { navigateBack() }
+                            onSaveClick = {
+                                matchingRefreshVersion++
+                                navigateBack()
+                            }
                         )
                     }
 
