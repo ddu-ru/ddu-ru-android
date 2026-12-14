@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.core.common.state.UiState
+import com.gildongmu.dduru.core.designsystem.component.DduruButton
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
@@ -286,24 +287,33 @@ private fun HomeScreen(
             }
         }
 
-        Box(
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = 0.dp)
+                .padding(end = 0.dp, bottom = 12.dp)
         ) {
-            if (isWritingMenuVisible) {
-                WritingExpandedMenu(
-                    onDismiss = { isWritingMenuVisible = false },
-                    onCreateTravelRoom = {
-                        isWritingMenuVisible = false
-                        onCreateTravelRoomClick()
-                    }
-                )
-            } else {
-                WritingButton(
-                    onClick = { isWritingMenuVisible = true }
-                )
+            DduruButton(
+                text = "매칭 글 작성",
+                onClick = onCreateTravelRoomClick
+            )
+
+            Box {
+                if (isWritingMenuVisible) {
+                    WritingExpandedMenu(
+                        onDismiss = { isWritingMenuVisible = false },
+                        onCreateTravelRoom = {
+                            isWritingMenuVisible = false
+                            onCreateTravelRoomClick()
+                        }
+                    )
+                } else {
+                    WritingButton(
+                        onClick = { isWritingMenuVisible = true }
+                    )
+                }
             }
         }
     }
