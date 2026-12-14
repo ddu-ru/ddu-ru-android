@@ -72,8 +72,8 @@ fun MatchingCreatePostRoute(
     val galleryLauncher = rememberGalleryLauncher(viewModel::onThumbnailImageSelected)
     var showExitDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = !uiState.isSubmitting) {
-        showExitDialog = true
+    BackHandler {
+        if (!uiState.isSubmitting) showExitDialog = true
     }
 
     LaunchedEffect(Unit) {
