@@ -6,8 +6,8 @@ import com.gildongmu.dduru.data.remote.datasource.AuthDataSource
 import com.gildongmu.dduru.data.remote.datasource.GoogleAuthDataSource
 import com.gildongmu.dduru.data.remote.dto.request.LoginRequest
 import com.gildongmu.dduru.domain.repository.AuthRepository
-import com.gildongmu.dduru.domain.repository.FcmTokenRepository
 import com.gildongmu.dduru.domain.repository.ChatRoomRepository
+import com.gildongmu.dduru.domain.repository.FcmTokenRepository
 import com.gildongmu.dduru.domain.repository.MyPageRepository
 import javax.inject.Inject
 import timber.log.Timber

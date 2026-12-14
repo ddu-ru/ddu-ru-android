@@ -4,9 +4,9 @@ import android.util.Log
 import com.gildongmu.dduru.data.local.TokenLocalDataSource
 import com.gildongmu.dduru.data.remote.dto.request.RefreshTokenRequest
 import com.gildongmu.dduru.data.remote.service.AuthService
+import com.gildongmu.dduru.domain.repository.ChatRoomRepository
 import com.gildongmu.dduru.domain.repository.FcmTokenRepository
 import com.gildongmu.dduru.domain.repository.MyPageRepository
-import com.gildongmu.dduru.domain.repository.ChatRoomRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import timber.log.Timber

@@ -14,20 +14,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
-import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
-import com.gildongmu.dduru.presentation.component.FloatingBackTopBar
-import com.gildongmu.dduru.presentation.component.DduruToastMessage
-import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
+import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.data.auth.TokenManager
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.FloatingBackTopBar
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
+import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuItem
+import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuSection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
-import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuItem
-import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuSection
 
 @HiltViewModel
 class AccountSettingsViewModel @Inject constructor(

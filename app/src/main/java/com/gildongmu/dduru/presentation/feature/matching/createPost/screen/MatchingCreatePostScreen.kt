@@ -35,14 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
-import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
-import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.common.util.rememberGalleryLauncher
 import com.gildongmu.dduru.core.designsystem.component.DduruButton
 import com.gildongmu.dduru.core.designsystem.component.DduruButtonDefaults
 import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.DateSelectionSection
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.LocationSearchSection
 import com.gildongmu.dduru.presentation.feature.matching.createPost.component.PostWritingSection

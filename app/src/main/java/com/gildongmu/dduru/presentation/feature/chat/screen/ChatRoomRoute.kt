@@ -48,9 +48,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.core.content.ContextCompat
 import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.common.extension.noRippleClickable
@@ -58,19 +58,19 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.chat.ChatRoomType
 import com.gildongmu.dduru.presentation.component.DduruChatRoomAccessDeniedScreen
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
-import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatAttachOption
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatAttachPanel
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatDateDivider
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatPhotoPickerBottomSheet
-import com.gildongmu.dduru.presentation.feature.chat.component.toggledPhotoSelection
 import com.gildongmu.dduru.presentation.feature.chat.component.GroupImageMessageBubble
 import com.gildongmu.dduru.presentation.feature.chat.component.GroupMessageBubble
 import com.gildongmu.dduru.presentation.feature.chat.component.ImageMessageBubble
 import com.gildongmu.dduru.presentation.feature.chat.component.MAX_CHAT_PHOTO_COUNT
 import com.gildongmu.dduru.presentation.feature.chat.component.MessageBubble
 import com.gildongmu.dduru.presentation.feature.chat.component.MessageInput
+import com.gildongmu.dduru.presentation.feature.chat.component.toggledPhotoSelection
 import com.gildongmu.dduru.presentation.feature.chat.effect.ChatRoomSideEffect
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatListItem
 import com.gildongmu.dduru.presentation.feature.chat.uistate.ChatMessageKind
@@ -120,10 +120,13 @@ fun ChatRoomRoute(
     val photoPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) openRecentPhotos()
-        else photoPickerLauncher.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-        )
+        if (granted) {
+            openRecentPhotos()
+        } else {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        }
     }
 
     LaunchedEffect(chatRoomId) {

@@ -89,26 +89,28 @@ fun JourneyRoute(
                     onBackClick = { showAllPast = false },
                     onJourneyClick = onPastJourneyClick
                 )
-            } else JourneyScreen(
-                uiState = state.data,
-                onTodoCheckedChange = viewModel::onTodoCheckedChange,
-                onScheduleDayClick = viewModel::onScheduleDayClick,
-                onNotificationClick = onNotificationClick,
-                onMoreClick = onMoreClick,
-                onExploreClick = onExploreClick,
-                onCreateJourneyClick = onCreateJourneyClick,
-                onJourneyClick = onJourneyClick,
-                onJourneySelected = viewModel::onJourneySelected,
-                onTodoAllClick = onTodoAllClick,
-                onScheduleAllClick = onScheduleAllClick,
-                onNewsAllClick = onNewsAllClick,
-                onNewsClick = onNewsClick,
-                onPastJourneyAllClick = { showAllPast = true },
-                onPastJourneyClick = onPastJourneyClick,
-                modifier = modifier,
-                isRefreshing = isRefreshing,
-                onRefresh = viewModel::onPullToRefresh
-            )
+            } else {
+                JourneyScreen(
+                    uiState = state.data,
+                    onTodoCheckedChange = viewModel::onTodoCheckedChange,
+                    onScheduleDayClick = viewModel::onScheduleDayClick,
+                    onNotificationClick = onNotificationClick,
+                    onMoreClick = onMoreClick,
+                    onExploreClick = onExploreClick,
+                    onCreateJourneyClick = onCreateJourneyClick,
+                    onJourneyClick = onJourneyClick,
+                    onJourneySelected = viewModel::onJourneySelected,
+                    onTodoAllClick = onTodoAllClick,
+                    onScheduleAllClick = onScheduleAllClick,
+                    onNewsAllClick = onNewsAllClick,
+                    onNewsClick = onNewsClick,
+                    onPastJourneyAllClick = { showAllPast = true },
+                    onPastJourneyClick = onPastJourneyClick,
+                    modifier = modifier,
+                    isRefreshing = isRefreshing,
+                    onRefresh = viewModel::onPullToRefresh
+                )
+            }
         }
     }
 }

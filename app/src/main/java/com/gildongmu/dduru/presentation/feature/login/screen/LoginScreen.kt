@@ -33,10 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
-import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
-import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.core.designsystem.component.LoginButton
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.login.component.PolicyBottomSheet
 import com.gildongmu.dduru.presentation.feature.login.component.PolicyButton
 import com.gildongmu.dduru.presentation.feature.login.effect.LoginSideEffect

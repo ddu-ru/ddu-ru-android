@@ -42,8 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gildongmu.dduru.R
-import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
-import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.common.extension.toKoreanDateString
 import com.gildongmu.dduru.core.common.state.UiState
@@ -53,6 +51,8 @@ import com.gildongmu.dduru.core.designsystem.component.DduruButtonDefaults
 import com.gildongmu.dduru.core.designsystem.component.DduruFailureScreen
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.component.MultiLineTextField
 import com.gildongmu.dduru.presentation.component.SingleLineTextField
 import com.gildongmu.dduru.presentation.feature.home.component.HomeHashtag
