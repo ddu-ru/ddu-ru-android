@@ -89,6 +89,7 @@ fun ChatRequestRoute(
 
 @Composable
 private fun ChatRequestScreen(
+    modifier: Modifier = Modifier,
     uiState: ChatRequestUiState = ChatRequestUiState(),
     onRejectConfirm: (String) -> Unit = {},
     onAcceptConfirm: (String) -> Unit = {},
@@ -98,8 +99,7 @@ private fun ChatRequestScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onCreatePostClick: () -> Unit = {},
-    onMyPostsClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onMyPostsClick: () -> Unit = {}
 ) {
     var dialogTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var dialogTypeName by rememberSaveable { mutableStateOf<String?>(null) }

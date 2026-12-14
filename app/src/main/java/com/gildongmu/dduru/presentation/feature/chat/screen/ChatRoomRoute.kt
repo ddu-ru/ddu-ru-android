@@ -232,17 +232,17 @@ private fun queryRecentPhotos(context: Context): List<Uri> = runCatching {
 
 @Composable
 private fun ChatRoomScreen(
-    uiState: ChatRoomUiState = ChatRoomUiState(),
     onBackClick: () -> Unit,
     onMembersClick: () -> Unit,
     onMenuClick: () -> Unit,
     onPlusClick: () -> Unit,
     onSendClick: (String) -> Unit,
     onInputChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    uiState: ChatRoomUiState = ChatRoomUiState(),
     onAttachOptionClick: (ChatAttachOption) -> Unit = {},
     onImageClick: (String, Int) -> Unit = { _, _ -> },
-    onLoadMore: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onLoadMore: () -> Unit = {}
 ) {
     Box(
         modifier = modifier

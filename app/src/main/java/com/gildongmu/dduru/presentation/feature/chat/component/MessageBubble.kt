@@ -28,8 +28,8 @@ fun MessageBubble(
     unreadCount: Int,
     isMine: Boolean,
     isHead: Boolean,
-    isTail: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTail: Boolean = false
 ) {
     val bubbleShape = if (isMine) {
         when {
@@ -149,8 +149,8 @@ fun GroupMessageBubble(
     time: String,
     unreadCount: Int,
     isHead: Boolean,
-    isTail: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTail: Boolean = false
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),

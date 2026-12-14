@@ -37,9 +37,9 @@ data class JourneyMemberUiState(
 @Composable
 fun JourneyDetailMemberSection(
     members: List<JourneyMemberUiState>,
-    canManageMembers: Boolean = false,
     onManageClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canManageMembers: Boolean = false
 ) {
     Column(
         modifier = modifier.fillMaxWidth()

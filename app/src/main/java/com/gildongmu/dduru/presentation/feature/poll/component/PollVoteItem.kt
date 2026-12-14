@@ -31,9 +31,9 @@ fun PollVoteItem(
     label: String,
     isSelected: Boolean,
     voteCount: Int?,
-    totalVotes: Int = 0,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    totalVotes: Int = 0
 ) {
     val shape = RoundedCornerShape(16.dp)
     val progressShape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp)

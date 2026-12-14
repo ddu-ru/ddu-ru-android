@@ -119,6 +119,9 @@ fun ChatMainRoute(
 
 @Composable
 private fun ChatMainScreen(
+    requestContent: @Composable () -> Unit,
+    applicationContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     chatRooms: List<ChatRoomUiModel> = emptyList(),
     requestUnreadCount: Int = 0,
     applicationUnreadCount: Int = 0,
@@ -132,10 +135,7 @@ private fun ChatMainScreen(
     onLoadMore: () -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
-    onExploreClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
-    requestContent: @Composable () -> Unit,
-    applicationContent: @Composable () -> Unit
+    onExploreClick: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(initialTab) }
     var sortExpanded by remember { mutableStateOf(initialSortExpanded) }

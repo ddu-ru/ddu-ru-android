@@ -23,14 +23,14 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 @Composable
 fun DduruIconButton(
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int = R.drawable.ic_close,
     backgroundColor: Color = DduruTheme.colors.gray0,
     iconTint: Color = DduruTheme.colors.black,
     buttonSize: Dp = 48.dp,
     iconSize: Dp = 12.dp,
     shape: Shape = CircleShape,
-    showShadow: Boolean = true,
-    modifier: Modifier = Modifier
+    showShadow: Boolean = true
 ) {
     Box(
         modifier = modifier

@@ -181,10 +181,10 @@ fun MatchingDetailScreen(
     onDeleteClick: () -> Unit,
     onShareClick: () -> Unit,
     onProfileClick: () -> Unit,
-    onBlockClick: () -> Unit = {},
     onContactClick: () -> Unit,
     onBottomActionClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBlockClick: () -> Unit = {}
 ) {
     val hazeState = remember { HazeState() }
     var selectedStatus by remember { mutableStateOf(uiState.status.toDropdownStatus()) }

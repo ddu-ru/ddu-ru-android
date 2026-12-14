@@ -49,13 +49,13 @@ fun MatchingPostListSection(
     items: ImmutableList<MatchingPostCardUiModel>,
     onCardClick: (Long) -> Unit,
     onLikeClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
     hasNext: Boolean = false,
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     showEmptyFilterState: Boolean = false,
     showEmptySearchState: Boolean = false,
     onClearFilters: () -> Unit = {},
-    modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     val listState = rememberLazyListState()
@@ -116,8 +116,8 @@ fun MatchingPostListSection(
 @Composable
 private fun MatchingFilterEmptyState(
     onClearFilters: () -> Unit,
-    isSearch: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSearch: Boolean = false
 ) {
     Column(
         modifier = modifier

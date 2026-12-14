@@ -67,10 +67,10 @@ private fun ChatApplicationScreen(
     uiState: ChatApplicationUiState,
     onCancelClick: (String) -> Unit,
     onEnterClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
-    onExploreClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onExploreClick: () -> Unit = {}
 ) {
     DduruPullToRefreshBox(
         isRefreshing = isRefreshing,

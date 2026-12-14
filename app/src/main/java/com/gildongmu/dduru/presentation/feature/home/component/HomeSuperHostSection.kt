@@ -51,8 +51,8 @@ fun HomeSuperHostSection(
     onMoreClick: () -> Unit,
     onCardClick: (Long) -> Unit,
     onLikeClick: (Long) -> Unit,
-    pendingLikeIds: Set<Long> = emptySet(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pendingLikeIds: Set<Long> = emptySet()
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -100,8 +100,8 @@ fun HomeSuperHostCard(
     item: HomeSuperHostCardUiModel,
     onClick: () -> Unit,
     onLikeClick: () -> Unit,
-    isLikePending: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLikePending: Boolean = false
 ) {
     val thumbnailPainter = item.thumbnailImageRes?.let { painterResource(id = it) }
         ?: ColorPainter(DduruTheme.colors.gray300)

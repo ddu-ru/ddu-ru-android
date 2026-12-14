@@ -44,10 +44,10 @@ fun MatchingHostInfoComponent(
     profileImage: MatchingHostProfileImage?,
     onProfileClick: () -> Unit,
     onContactClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onBlockClick: () -> Unit = {},
     showBlockAction: Boolean = false,
-    isContactRequesting: Boolean = false,
-    modifier: Modifier = Modifier
+    isContactRequesting: Boolean = false
 ) {
     Column(
         modifier = modifier

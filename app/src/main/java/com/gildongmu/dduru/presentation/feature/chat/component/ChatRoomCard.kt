@@ -37,9 +37,9 @@ fun ChatRoomCard(
     lastMessageAt: String?,
     unreadCount: Int,
     roomType: ChatRoomType,
-    thumbnailUrl: String? = null,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    thumbnailUrl: String? = null
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(

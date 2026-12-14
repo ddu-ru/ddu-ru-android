@@ -18,8 +18,8 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 @Composable
 fun DduruFailureScreen(
     message: String,
-    onRetryClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRetryClick: (() -> Unit)? = null
 ) {
     Box(
         modifier = modifier

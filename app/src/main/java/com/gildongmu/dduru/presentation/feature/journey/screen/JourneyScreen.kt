@@ -54,6 +54,7 @@ import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 
 @Composable
 fun JourneyRoute(
+    modifier: Modifier = Modifier,
     onNotificationClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     onExploreClick: () -> Unit = {},
@@ -66,7 +67,6 @@ fun JourneyRoute(
     onNewsClick: (Long) -> Unit = {},
     onPastJourneyAllClick: () -> Unit = {},
     onPastJourneyClick: (Long) -> Unit = {},
-    modifier: Modifier = Modifier,
     viewModel: JourneyViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
