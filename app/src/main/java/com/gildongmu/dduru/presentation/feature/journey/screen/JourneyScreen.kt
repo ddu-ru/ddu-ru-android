@@ -1,5 +1,6 @@
 package com.gildongmu.dduru.presentation.feature.journey.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,9 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -49,6 +56,7 @@ import com.gildongmu.dduru.presentation.navigation.BottomNavBarHeight
 
 @Composable
 fun JourneyRoute(
+    modifier: Modifier = Modifier,
     onNotificationClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     onExploreClick: () -> Unit = {},
@@ -61,11 +69,12 @@ fun JourneyRoute(
     onNewsClick: (Long) -> Unit = {},
     onPastJourneyAllClick: () -> Unit = {},
     onPastJourneyClick: (Long) -> Unit = {},
-    modifier: Modifier = Modifier,
     viewModel: JourneyViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    var showAllPast by rememberSaveable { mutableStateOf(false) }
+    BackHandler(showAllPast) { showAllPast = false }
 
     LaunchedEffect(Unit) {
         viewModel.refreshMyJourneys()
@@ -76,26 +85,75 @@ fun JourneyRoute(
         UiState.Loading -> DduruLoadingScreen()
         UiState.Failure -> DduruFailureScreen(message = "나의 여정을 불러오지 못했어요.")
         is UiState.Success -> {
-            JourneyScreen(
-                uiState = state.data,
-                onTodoCheckedChange = viewModel::onTodoCheckedChange,
-                onScheduleDayClick = viewModel::onScheduleDayClick,
-                onNotificationClick = onNotificationClick,
-                onMoreClick = onMoreClick,
-                onExploreClick = onExploreClick,
-                onCreateJourneyClick = onCreateJourneyClick,
-                onJourneyClick = onJourneyClick,
-                onJourneySelected = viewModel::onJourneySelected,
-                onTodoAllClick = onTodoAllClick,
-                onScheduleAllClick = onScheduleAllClick,
-                onNewsAllClick = onNewsAllClick,
-                onNewsClick = onNewsClick,
-                onPastJourneyAllClick = onPastJourneyAllClick,
-                onPastJourneyClick = onPastJourneyClick,
-                modifier = modifier,
-                isRefreshing = isRefreshing,
-                onRefresh = viewModel::onPullToRefresh
+            if (showAllPast) {
+                PastJourneyListScreen(
+                    journeys = state.data.pastJourneys,
+                    onBackClick = { showAllPast = false },
+                    onJourneyClick = onPastJourneyClick
+                )
+            } else {
+                JourneyScreen(
+                    uiState = state.data,
+                    onTodoCheckedChange = viewModel::onTodoCheckedChange,
+                    onScheduleDayClick = viewModel::onScheduleDayClick,
+                    onNotificationClick = onNotificationClick,
+                    onMoreClick = onMoreClick,
+                    onExploreClick = onExploreClick,
+                    onCreateJourneyClick = onCreateJourneyClick,
+                    onJourneyClick = onJourneyClick,
+                    onJourneySelected = viewModel::onJourneySelected,
+                    onTodoAllClick = onTodoAllClick,
+                    onScheduleAllClick = onScheduleAllClick,
+                    onNewsAllClick = onNewsAllClick,
+                    onNewsClick = onNewsClick,
+                    onPastJourneyAllClick = { showAllPast = true },
+                    onPastJourneyClick = onPastJourneyClick,
+                    modifier = modifier,
+                    isRefreshing = isRefreshing,
+                    onRefresh = viewModel::onPullToRefresh
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PastJourneyListScreen(
+    journeys: List<com.gildongmu.dduru.presentation.feature.journey.state.PastJourneyUiState>,
+    onBackClick: () -> Unit,
+    onJourneyClick: (Long) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(DduruTheme.colors.gray50)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                "‹",
+                modifier = Modifier.semantics { contentDescription = "뒤로가기" }.noRippleClickable(onClick = onBackClick),
+                style = DduruTheme.typography.H1
             )
+            Text("지난 여정 기록", style = DduruTheme.typography.H1)
+        }
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = BottomNavBarHeight),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(journeys, key = { it.id }) { journey ->
+                PastJourneyCard(
+                    id = journey.id,
+                    title = journey.title,
+                    location = journey.location,
+                    date = journey.date,
+                    imageUrl = journey.imageUrl,
+                    memberImageUrls = journey.memberImageUrls,
+                    onClick = onJourneyClick
+                )
+            }
         }
     }
 }
@@ -160,6 +218,9 @@ private fun JourneyScreen(
                             )
                         } else {
                             val pagerState = rememberPagerState(
+                                initialPage = uiState.ongoingJourneys.indexOfFirst {
+                                    it.id == uiState.selectedJourneyId
+                                }.coerceAtLeast(0),
                                 pageCount = { uiState.ongoingJourneys.size }
                             )
 
@@ -268,10 +329,12 @@ private fun JourneySection(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = title,

@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.feature.chat.screen
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,6 +38,8 @@ import com.gildongmu.dduru.domain.entity.chat.ChatRoomType
 import com.gildongmu.dduru.presentation.component.DduruMainTopBar
 import com.gildongmu.dduru.presentation.component.DduruPullToRefreshBox
 import com.gildongmu.dduru.presentation.component.DduruServiceFailureScreen
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatEmptyState
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatFilterTab
 import com.gildongmu.dduru.presentation.feature.chat.component.ChatRoomCard
@@ -62,9 +62,9 @@ fun ChatMainRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val snackbar = LocalDduruErrorToast.current
     val showNotReady = {
-        Toast.makeText(context, "준비 중인 기능이에요.", Toast.LENGTH_SHORT).show()
+        snackbar.show(DduruToastMessage("준비 중인 기능이에요", "곧 이용할 수 있어요"))
     }
 
     LaunchedEffect(Unit) {
@@ -78,7 +78,7 @@ fun ChatMainRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            viewModel.loadChatRooms()
+            viewModel.onChatResumed()
         }
     }
 
@@ -117,6 +117,9 @@ fun ChatMainRoute(
 
 @Composable
 private fun ChatMainScreen(
+    requestContent: @Composable () -> Unit,
+    applicationContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     chatRooms: List<ChatRoomUiModel> = emptyList(),
     requestUnreadCount: Int = 0,
     applicationUnreadCount: Int = 0,
@@ -130,16 +133,14 @@ private fun ChatMainScreen(
     onLoadMore: () -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
-    onExploreClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
-    requestContent: @Composable () -> Unit,
-    applicationContent: @Composable () -> Unit
+    onExploreClick: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(initialTab) }
     var sortExpanded by remember { mutableStateOf(initialSortExpanded) }
 
     Scaffold(
         modifier = modifier.background(DduruTheme.colors.gray50),
+        containerColor = DduruTheme.colors.gray50,
         topBar = {
             Column(
                 modifier = Modifier

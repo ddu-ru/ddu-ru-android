@@ -6,6 +6,7 @@ import com.gildongmu.dduru.data.remote.dto.response.ApiResponse
 import com.gildongmu.dduru.data.remote.dto.response.LoginResponse
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.POST
 
 interface AuthService {
@@ -24,4 +25,7 @@ interface AuthService {
     // 로그아웃
     @POST("api/v1/auth/logout")
     suspend fun logout(): Response<Unit>
+
+    @DELETE("api/v1/users/me")
+    suspend fun withdraw(): Response<Unit>
 }

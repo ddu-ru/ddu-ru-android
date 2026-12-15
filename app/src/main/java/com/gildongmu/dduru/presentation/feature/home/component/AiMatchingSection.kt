@@ -36,12 +36,12 @@ fun AiMatchingSection(
     onAccept: () -> Unit,
     onSurveyClick: () -> Unit,
     onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onRetryRecommendationClick: () -> Unit = {},
     isEnabled: Boolean = true,
     loadFailed: Boolean = false,
     isRefreshing: Boolean = false,
-    isRetrying: Boolean = false,
-    modifier: Modifier = Modifier
+    isRetrying: Boolean = false
 ) {
     Column(
         modifier = modifier

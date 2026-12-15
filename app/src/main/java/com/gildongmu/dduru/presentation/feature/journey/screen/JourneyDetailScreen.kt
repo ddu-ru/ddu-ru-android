@@ -54,11 +54,11 @@ import kotlinx.collections.immutable.persistentListOf
 @Composable
 fun JourneyDetailRoute(
     journeyId: Long,
-    initialFilter: String? = null,
     onBackClick: () -> Unit,
     onManageMembersClick: () -> Unit,
     onChatRoomClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    initialFilter: String? = null,
     onNotificationClick: () -> Unit = {},
     onShareClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
@@ -115,10 +115,11 @@ fun JourneyDetailScreen(
     onBackClick: () -> Unit,
     onManageMembersClick: () -> Unit,
     onChatRoomClick: (Long) -> Unit,
+    onFilterClick: (JourneyDetailFilterType) -> Unit,
+    modifier: Modifier = Modifier,
     onNotificationClick: () -> Unit = {},
     onShareClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
-    onFilterClick: (JourneyDetailFilterType) -> Unit,
     onScheduleDayClick: (Int) -> Unit = {},
     onLoadMore: () -> Unit = {},
     onPostCommentClick: (Long) -> Unit = {},
@@ -128,8 +129,7 @@ fun JourneyDetailScreen(
     onVoteClick: (Long) -> Unit = {},
     onWritePostClick: () -> Unit = {},
     onWriteScheduleClick: () -> Unit = {},
-    onWriteVoteClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onWriteVoteClick: () -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     val shouldLoadMore by remember {

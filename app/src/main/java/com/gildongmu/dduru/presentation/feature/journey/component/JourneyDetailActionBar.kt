@@ -49,8 +49,8 @@ fun JourneyDetailActionBar(
                 color = DduruTheme.colors.gray0.copy(alpha = 0.50f),
                 shape = shape
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
             .height(48.dp)
+            .padding(horizontal = 16.dp)
     ) {
         JourneyDetailActionIcon(
             iconRes = R.drawable.ic_alram,

@@ -36,6 +36,7 @@ import com.gildongmu.dduru.presentation.feature.main.screen.MainScreen
 import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.MatchingCreatePostRoute
 import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.MatchingEditPostRoute
 import com.gildongmu.dduru.presentation.feature.matching.post.screen.MatchingDetailRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.AccountSettingsRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.BlockedListRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.CustomerCenterRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryCompleteScreen
@@ -48,6 +49,8 @@ import com.gildongmu.dduru.presentation.feature.mypage.screen.ProfileEditTravelS
 import com.gildongmu.dduru.presentation.feature.mypage.screen.SuperhostRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.TravelDestinationSelectRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.WishlistRoute
+import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawCompleteScreen
+import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawRoute
 import com.gildongmu.dduru.presentation.feature.poll.screen.JourneyPollRoute
 import com.gildongmu.dduru.presentation.feature.poll.screen.PollCreateRoute
 import com.gildongmu.dduru.presentation.feature.register.profile.screen.ProfileSettingRoute
@@ -65,6 +68,7 @@ fun RootNavigation(
     rootViewModel: RootViewModel = hiltViewModel()
 ) {
     val startDestination by rootViewModel.startDestination.collectAsStateWithLifecycle()
+    val isAuthenticated by rootViewModel.isAuthenticated.collectAsStateWithLifecycle()
 
     if (startDestination == null) {
         DduruLoadingScreen()
@@ -95,9 +99,10 @@ fun RootNavigation(
                 )
             )
         }
-        LaunchedEffect(pendingNotificationRoute) {
+        LaunchedEffect(pendingNotificationRoute, isAuthenticated) {
             val route = pendingNotificationRoute ?: return@LaunchedEffect
-            if (startDestination !is RootNavRoute.Login) {
+            if (isAuthenticated == null) return@LaunchedEffect
+            if (isAuthenticated == true) {
                 rootBackStack.clear()
                 when (route) {
                     is RootNavRoute.Main,
@@ -128,6 +133,7 @@ fun RootNavigation(
                     is RootNavRoute.Login -> NavEntry(route) {
                         LoginRoute(
                             onLoginSuccess = { isNewUser ->
+                                rootViewModel.onSessionStarted()
                                 if (isNewUser) {
                                     rootBackStack.clear()
                                     rootBackStack.add(RootNavRoute.Welcome)
@@ -137,6 +143,7 @@ fun RootNavigation(
                                 }
                             },
                             onGuestClick = {
+                                rootViewModel.onSessionEnded()
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Main)
                             }
@@ -158,6 +165,7 @@ fun RootNavigation(
                                 rootBackStack.add(RootNavRoute.RegisterSurvey)
                             },
                             onLoginExpired = {
+                                rootViewModel.onSessionEnded()
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Login)
                             }
@@ -221,6 +229,7 @@ fun RootNavigation(
                             },
                             onNavigateToWishlist = { rootBackStack.add(RootNavRoute.Wishlist) },
                             onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
+                            onNavigateToAccountSettings = { rootBackStack.add(RootNavRoute.AccountSettings) },
                             onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
                             onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) }
                         )
@@ -262,12 +271,43 @@ fun RootNavigation(
                             },
                             onNavigateToWishlist = { rootBackStack.add(RootNavRoute.Wishlist) },
                             onNavigateToMyPosts = { rootBackStack.add(RootNavRoute.MyPosts) },
+                            onNavigateToAccountSettings = { rootBackStack.add(RootNavRoute.AccountSettings) },
                             onNavigateToBlockedList = { rootBackStack.add(RootNavRoute.BlockedList) },
                             onNavigateToCustomerCenter = { rootBackStack.add(RootNavRoute.CustomerCenter()) },
                             initialRoute = route.bottomNavRoute,
                             initialDestinationId = route.initialDestinationId,
                             initialChatTab = route.initialChatTab ?: ChatTab.ALL
                         )
+                    }
+
+                    is RootNavRoute.AccountSettings -> NavEntry(route) {
+                        AccountSettingsRoute(
+                            onBackClick = { navigateBack() },
+                            onWithdrawClick = { rootBackStack.add(RootNavRoute.Withdraw) },
+                            onLogoutSuccess = {
+                                rootViewModel.onSessionEnded()
+                                rootBackStack.clear()
+                                rootBackStack.add(RootNavRoute.Login)
+                            }
+                        )
+                    }
+
+                    is RootNavRoute.Withdraw -> NavEntry(route) {
+                        WithdrawRoute(
+                            onBackClick = { navigateBack() },
+                            onWithdrawSuccess = {
+                                rootViewModel.onSessionEnded()
+                                rootBackStack.clear()
+                                rootBackStack.add(RootNavRoute.WithdrawComplete)
+                            }
+                        )
+                    }
+
+                    is RootNavRoute.WithdrawComplete -> NavEntry(route) {
+                        WithdrawCompleteScreen(onMainClick = {
+                            rootBackStack.clear()
+                            rootBackStack.add(RootNavRoute.Login)
+                        })
                     }
 
                     is RootNavRoute.HomeNotification -> NavEntry(route) {

@@ -10,6 +10,8 @@ import com.gildongmu.dduru.domain.entity.mypage.MyProfile
 import com.gildongmu.dduru.domain.entity.mypage.TravelPreference
 
 interface MyPageRepository {
+    val cachedOverview: MyPageOverview?
+    fun clearOverviewCache()
     suspend fun getOverview(): Result<MyPageOverview>
     suspend fun getLikedPosts(cursor: Long?): Result<MyPagePostPage>
     suspend fun getMyPosts(
@@ -23,5 +25,6 @@ interface MyPageRepository {
     suspend fun searchPreferenceDestinations(keyword: String): Result<List<DestinationPreference>>
     suspend fun getMyProfile(): Result<MyProfile>
     suspend fun getBlockedUsers(cursor: Long?): Result<BlockedUserPage>
+    suspend fun blockUser(userId: Long): Result<Unit>
     suspend fun unblockUser(userId: Long): Result<Unit>
 }

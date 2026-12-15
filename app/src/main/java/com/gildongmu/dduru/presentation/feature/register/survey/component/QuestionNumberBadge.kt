@@ -18,8 +18,8 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 fun QuestionNumberBadge(
     currentQuestion: Int,
     totalQuestions: Int,
-    label: String = "Survey",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String = "Survey"
 ) {
     Box(
         modifier = modifier

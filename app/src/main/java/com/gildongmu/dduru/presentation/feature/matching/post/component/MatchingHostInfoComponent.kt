@@ -44,8 +44,10 @@ fun MatchingHostInfoComponent(
     profileImage: MatchingHostProfileImage?,
     onProfileClick: () -> Unit,
     onContactClick: () -> Unit,
-    isContactRequesting: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBlockClick: () -> Unit = {},
+    showBlockAction: Boolean = false,
+    isContactRequesting: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -149,6 +151,18 @@ fun MatchingHostInfoComponent(
             disabledColors = DduruButtonDefaults.whiteDisabledColors,
             modifier = Modifier.fillMaxWidth()
         )
+
+        if (showBlockAction) {
+            Text(
+                text = "호스트 차단하기",
+                style = DduruTheme.typography.Body2,
+                color = DduruTheme.colors.gray600,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .noRippleClickable(onClick = onBlockClick)
+                    .padding(vertical = 12.dp)
+            )
+        }
     }
 }
 

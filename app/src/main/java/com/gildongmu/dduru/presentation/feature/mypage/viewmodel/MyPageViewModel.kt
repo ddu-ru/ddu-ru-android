@@ -28,7 +28,9 @@ class MyPageViewModel @Inject constructor(
     private val myPageRepository: MyPageRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<UiState<MyPageUiState>>(UiState.Loading)
+    private val _uiState = MutableStateFlow<UiState<MyPageUiState>>(
+        myPageRepository.cachedOverview?.let { UiState.Success(it.toUiState()) } ?: UiState.Loading
+    )
     val uiState: StateFlow<UiState<MyPageUiState>> = _uiState.asStateFlow()
 
     fun loadMyPage() {
@@ -38,14 +40,7 @@ class MyPageViewModel @Inject constructor(
             myPageRepository.getOverview()
                 .onSuccess { overview ->
                     _uiState.value = UiState.Success(
-                        MyPageUiState(
-                            nickname = overview.nickname,
-                            bio = overview.bio,
-                            profileImageUrl = overview.profileImageUrl,
-                            destinations = overview.destinations,
-                            dateRanges = overview.availableDates,
-                            travelStyle = overview.travelStyleSummary
-                        )
+                        overview.toUiState()
                     )
                 }
                 .onFailure {
@@ -54,3 +49,12 @@ class MyPageViewModel @Inject constructor(
         }
     }
 }
+
+private fun com.gildongmu.dduru.domain.entity.mypage.MyPageOverview.toUiState() = MyPageUiState(
+    nickname = nickname,
+    bio = bio,
+    profileImageUrl = profileImageUrl,
+    destinations = destinations,
+    dateRanges = availableDates,
+    travelStyle = travelStyleSummary
+)

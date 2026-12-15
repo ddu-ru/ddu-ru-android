@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gildongmu.dduru.data.local.TokenLocalDataSource
 import com.gildongmu.dduru.data.remote.interceptor.TokenAuthenticator
+import com.gildongmu.dduru.domain.repository.ChatRoomRepository
+import com.gildongmu.dduru.domain.repository.MyPageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -17,18 +19,26 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class RootViewModel @Inject constructor(
     private val tokenLocalDataSource: TokenLocalDataSource,
-    private val tokenAuthenticator: TokenAuthenticator
+    private val tokenAuthenticator: TokenAuthenticator,
+    private val chatRoomRepository: ChatRoomRepository,
+    private val myPageRepository: MyPageRepository
 ) : ViewModel() {
 
     private val _startDestination = MutableStateFlow<RootNavRoute?>(null)
     val startDestination: StateFlow<RootNavRoute?> = _startDestination.asStateFlow()
+    private val _isAuthenticated = MutableStateFlow<Boolean?>(null)
+    val isAuthenticated: StateFlow<Boolean?> = _isAuthenticated.asStateFlow()
+
+    fun onSessionStarted() { _isAuthenticated.value = true }
+
+    fun onSessionEnded() { _isAuthenticated.value = false }
     init {
         checkLoginStatus()
     }
 
     private fun checkLoginStatus() {
         viewModelScope.launch {
-            _startDestination.value = try {
+            val destination = try {
                 val accessToken = tokenLocalDataSource.accessToken.first()
 
                 when {
@@ -54,6 +64,12 @@ class RootViewModel @Inject constructor(
                 Log.e("RootViewModel", "Failed to resolve start destination", e)
 
                 RootNavRoute.Login
+            }
+            _isAuthenticated.value = destination != RootNavRoute.Login
+            _startDestination.value = destination
+            if (destination == RootNavRoute.Login) {
+                chatRoomRepository.clearChatRoomCache()
+                myPageRepository.clearOverviewCache()
             }
         }
     }

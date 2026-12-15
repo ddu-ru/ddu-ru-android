@@ -7,14 +7,47 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.gildongmu.dduru.core.designsystem.component.DduruConfirmDialog
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
+import com.gildongmu.dduru.presentation.component.DduruToastMessage
 import com.gildongmu.dduru.presentation.component.FloatingBackTopBar
+import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuItem
 import com.gildongmu.dduru.presentation.feature.mypage.component.SettingsMenuSection
+import com.gildongmu.dduru.presentation.feature.mypage.viewmodel.AccountSettingsViewModel
+
+@Composable
+fun AccountSettingsRoute(
+    onBackClick: () -> Unit,
+    onWithdrawClick: () -> Unit,
+    onLogoutSuccess: () -> Unit,
+    viewModel: AccountSettingsViewModel = hiltViewModel()
+) {
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    val snackbar = LocalDduruErrorToast.current
+    AccountSettingsScreen(
+        onBackClick = onBackClick,
+        onLogoutClick = { showLogoutDialog = true },
+        onWithdrawClick = onWithdrawClick,
+        showLogoutDialog = showLogoutDialog,
+        onLogoutDialogDismiss = { showLogoutDialog = false },
+        onLogoutConfirm = {
+            showLogoutDialog = false
+            viewModel.logout(
+                onSuccess = onLogoutSuccess,
+                onFailure = { snackbar.show(DduruToastMessage("로그아웃 실패", "잠시 후 다시 시도해 주세요")) }
+            )
+        }
+    )
+}
 
 @Composable
 fun AccountSettingsScreen(

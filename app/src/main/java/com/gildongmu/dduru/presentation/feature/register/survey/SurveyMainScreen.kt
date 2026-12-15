@@ -19,8 +19,8 @@ import com.gildongmu.dduru.presentation.feature.register.survey.screen.SurveyRes
 fun SurveyMainScreen(
     onSurveyComplete: () -> Unit,
     onBackPressed: () -> Unit,
-    viewModel: SurveyViewModel = hiltViewModel(),
     modifier: Modifier = Modifier,
+    viewModel: SurveyViewModel = hiltViewModel(),
     isFromMyPage: Boolean = false,
     isRetake: Boolean = false,
     onSurveySkipped: () -> Unit = {}

@@ -43,7 +43,18 @@ class ChatMainViewModel @Inject constructor(
     private val stompChatClient: StompChatClient
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<UiState<ChatMainUiState>>(UiState.Loading)
+    private val _uiState = MutableStateFlow<UiState<ChatMainUiState>>(
+        chatRoomRepository.cachedChatRooms(ChatSortOption.ALL.name)?.let { cached ->
+            UiState.Success(
+                ChatMainUiState(
+                    chatRooms = cached.chatRooms.map { it.toUiModel() }.sortedForList(),
+                    selectedSort = ChatSortOption.ALL,
+                    nextCursor = cached.nextCursor,
+                    hasNext = cached.hasNext
+                )
+            )
+        } ?: UiState.Loading
+    )
     val uiState: StateFlow<UiState<ChatMainUiState>> = _uiState.asStateFlow()
 
     private val _sideEffect = MutableSharedFlow<ChatMainSideEffect>()
@@ -53,12 +64,17 @@ class ChatMainViewModel @Inject constructor(
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private var selectedSort: ChatSortOption = ChatSortOption.ALL
+    private var hasEnteredChat = false
     private var loadJob: Job? = null
     private var loadMoreJob: Job? = null
 
     init {
         loadChatRooms()
         subscribeToRoomListUpdates()
+    }
+
+    fun onChatResumed() {
+        if (hasEnteredChat) loadChatRooms() else hasEnteredChat = true
     }
 
     fun onChatRoomClick(chatRoomId: Long) {
@@ -70,6 +86,16 @@ class ChatMainViewModel @Inject constructor(
     fun onSortSelected(option: ChatSortOption) {
         if (option == selectedSort) return
         selectedSort = option
+        chatRoomRepository.cachedChatRooms(option.name)?.let { cached ->
+            _uiState.value = UiState.Success(
+                ChatMainUiState(
+                    chatRooms = cached.chatRooms.map { it.toUiModel() }.sortedForList(),
+                    selectedSort = option,
+                    nextCursor = cached.nextCursor,
+                    hasNext = cached.hasNext
+                )
+            )
+        } ?: run { _uiState.value = UiState.Loading }
         loadChatRooms()
     }
 
@@ -143,6 +169,7 @@ class ChatMainViewModel @Inject constructor(
     }
 
     private fun handleRoomListEvent(event: ChatRoomListEvent) {
+        chatRoomRepository.clearChatRoomCache()
         val current = (_uiState.value as? UiState.Success)?.data ?: return
         val payload = event.chatRoom
 

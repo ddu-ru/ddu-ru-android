@@ -31,7 +31,18 @@ class ChatRoomRepositoryImpl @Inject constructor(
     private val chatRoomService: ChatRoomService
 ) : ChatRoomRepository {
 
+    private val chatRoomCache = mutableMapOf<String, ChatRoomListResult>()
+    private var cacheGeneration = 0L
+
+    override fun cachedChatRooms(roomType: String): ChatRoomListResult? = chatRoomCache[roomType]
+
+    override fun clearChatRoomCache() {
+        cacheGeneration++
+        chatRoomCache.clear()
+    }
+
     override suspend fun getChatRooms(roomType: String?, cursor: String?): Result<ChatRoomListResult> {
+        val requestGeneration = cacheGeneration
         return try {
             val response = chatRoomService.getChatRooms(roomType = roomType, cursor = cursor)
             if (response.status != 200) {
@@ -49,7 +60,9 @@ class ChatRoomRepositoryImpl @Inject constructor(
                     chatRooms = data.chatRooms.map { it.toEntity() },
                     nextCursor = data.page.nextCursor,
                     hasNext = data.page.hasNext
-                )
+                ).also {
+                    if (cursor == null && requestGeneration == cacheGeneration) chatRoomCache[roomType ?: "ALL"] = it
+                }
             )
         } catch (e: Exception) {
             if (e.message in listOf("FORBIDDEN", "NOT_FOUND", "SERVER_ERROR", "OTHER")) {

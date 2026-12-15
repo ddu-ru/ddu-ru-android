@@ -1,6 +1,5 @@
 package com.gildongmu.dduru.presentation.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -10,9 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,9 +24,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.gildongmu.dduru.R
 import com.gildongmu.dduru.core.common.extension.dduruDualShadow
 import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 import com.gildongmu.dduru.domain.entity.ImageUploadPolicyException
@@ -68,11 +64,14 @@ fun Throwable.toErrorToast(): DduruToastMessage = when (this) {
 }
 
 class DduruErrorToastState {
-    var current by mutableStateOf<DduruToastMessage?>(null)
+    data class DisplayedToast(val message: DduruToastMessage, val id: Long)
+
+    var current by mutableStateOf<DisplayedToast?>(null)
         private set
+    private var nextId = 0L
 
     fun show(toast: DduruToastMessage) {
-        current = toast
+        current = DisplayedToast(toast, ++nextId)
     }
 
     fun dismiss() {
@@ -90,20 +89,20 @@ fun DduruErrorToastHost(content: @Composable () -> Unit) {
         Box(modifier = Modifier.fillMaxSize()) {
             content()
 
-            state.current?.let { toast ->
-                LaunchedEffect(toast) {
+            state.current?.let { displayed ->
+                LaunchedEffect(displayed.id) {
                     delay(TOAST_DURATION_MILLIS)
                     state.dismiss()
                 }
 
                 DduruErrorToast(
-                    title = toast.title,
-                    message = toast.message,
+                    title = displayed.message.title,
+                    message = displayed.message.message,
                     onDismiss = state::dismiss,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = 33.dp, start = 16.dp, end = 16.dp)
+                        .align(Alignment.BottomCenter)
+                        .imePadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 120.dp)
                 )
             }
         }
@@ -126,8 +125,8 @@ fun DduruErrorToast(
                 shape = ToastShape,
                 secondElevation = 8.dp
             )
-            .background(DduruTheme.colors.gray928.copy(alpha = 0.5f), ToastShape)
-            .border(1.dp, DduruTheme.colors.gray0.copy(alpha = 0.3f), ToastShape)
+            .background(DduruTheme.colors.primary, ToastShape)
+            .border(1.dp, DduruTheme.colors.secondary, ToastShape)
             .pointerInput(onDismiss) {
                 detectVerticalDragGestures(
                     onVerticalDrag = { _, dragAmount ->
@@ -139,22 +138,16 @@ fun DduruErrorToast(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_toast_error),
-            contentDescription = null,
-            modifier = Modifier.size(40.dp)
-        )
-
         Column {
             Text(
                 text = title,
                 style = DduruTheme.typography.Title2,
-                color = DduruTheme.colors.gray0
+                color = DduruTheme.colors.gray900
             )
             Text(
                 text = message,
                 style = DduruTheme.typography.Caption2,
-                color = DduruTheme.colors.gray300
+                color = DduruTheme.colors.gray900
             )
         }
     }

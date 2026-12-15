@@ -19,9 +19,9 @@ import com.gildongmu.dduru.core.designsystem.theme.DduruTheme
 fun ChatFilterTab(
     label: String,
     selected: Boolean,
-    unreadCount: Int = 0,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    unreadCount: Int = 0
 ) {
     val bgColor = if (selected) DduruTheme.colors.black else DduruTheme.colors.gray100
     val textColor = if (selected) DduruTheme.colors.gray0 else DduruTheme.colors.gray600

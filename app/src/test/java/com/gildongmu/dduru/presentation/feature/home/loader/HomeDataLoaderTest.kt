@@ -9,8 +9,11 @@ import com.gildongmu.dduru.domain.entity.home.HomeSectionConfig
 import com.gildongmu.dduru.domain.entity.home.HomeSuperHost
 import com.gildongmu.dduru.domain.entity.home.HomeUpcomingTrip
 import com.gildongmu.dduru.domain.entity.mypage.DestinationPreference
+import com.gildongmu.dduru.domain.entity.mypage.BlockedUserPage
+import com.gildongmu.dduru.domain.entity.mypage.MyPageOverview
 import com.gildongmu.dduru.domain.entity.mypage.MyPagePostFilter
 import com.gildongmu.dduru.domain.entity.mypage.MyPagePostPage
+import com.gildongmu.dduru.domain.entity.mypage.MyPagePostSort
 import com.gildongmu.dduru.domain.entity.mypage.MyProfile
 import com.gildongmu.dduru.domain.entity.mypage.TravelPreference
 import com.gildongmu.dduru.domain.register.model.SurveyStatus
@@ -124,11 +127,17 @@ class HomeDataLoaderTest {
     }
 
     private class StubMyPageRepository : MyPageRepository {
+        override val cachedOverview: MyPageOverview? = null
+        override fun clearOverviewCache() = Unit
+        override suspend fun getOverview(): Result<MyPageOverview> = error("Not used")
         override suspend fun getLikedPosts(cursor: Long?): Result<MyPagePostPage> = error("Not used")
         override suspend fun getMyPosts(
             cursor: Long?,
-            filter: MyPagePostFilter
+            filter: MyPagePostFilter,
+            sort: MyPagePostSort
         ): Result<MyPagePostPage> = error("Not used")
+
+        override suspend fun togglePostLike(postId: Long): Result<Unit> = error("Not used")
 
         override suspend fun getTravelPreference(): Result<TravelPreference> =
             Result.success(TravelPreference(destinations = emptyList(), availableDates = emptyList()))
@@ -141,6 +150,9 @@ class HomeDataLoaderTest {
         ): Result<List<DestinationPreference>> = error("Not used")
 
         override suspend fun getMyProfile(): Result<MyProfile> = error("Not used")
+        override suspend fun getBlockedUsers(cursor: Long?): Result<BlockedUserPage> = error("Not used")
+        override suspend fun blockUser(userId: Long): Result<Unit> = error("Not used")
+        override suspend fun unblockUser(userId: Long): Result<Unit> = error("Not used")
     }
 
     private class StubOnboardingStatusRepository(
