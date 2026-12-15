@@ -76,11 +76,9 @@ fun ChatMainRoute(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    var hasEnteredChat by remember { mutableStateOf(false) }
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (hasEnteredChat) viewModel.loadChatRooms()
-            hasEnteredChat = true
+            viewModel.onChatResumed()
         }
     }
 

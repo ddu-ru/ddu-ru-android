@@ -64,12 +64,17 @@ class ChatMainViewModel @Inject constructor(
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private var selectedSort: ChatSortOption = ChatSortOption.ALL
+    private var hasEnteredChat = false
     private var loadJob: Job? = null
     private var loadMoreJob: Job? = null
 
     init {
         loadChatRooms()
         subscribeToRoomListUpdates()
+    }
+
+    fun onChatResumed() {
+        if (hasEnteredChat) loadChatRooms() else hasEnteredChat = true
     }
 
     fun onChatRoomClick(chatRoomId: Long) {
@@ -90,7 +95,7 @@ class ChatMainViewModel @Inject constructor(
                     hasNext = cached.hasNext
                 )
             )
-        }
+        } ?: run { _uiState.value = UiState.Loading }
         loadChatRooms()
     }
 
@@ -164,6 +169,7 @@ class ChatMainViewModel @Inject constructor(
     }
 
     private fun handleRoomListEvent(event: ChatRoomListEvent) {
+        chatRoomRepository.clearChatRoomCache()
         val current = (_uiState.value as? UiState.Success)?.data ?: return
         val payload = event.chatRoom
 

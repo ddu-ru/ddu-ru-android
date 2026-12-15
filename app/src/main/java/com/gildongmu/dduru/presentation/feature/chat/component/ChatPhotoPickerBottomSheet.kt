@@ -56,6 +56,7 @@ fun ChatPhotoPickerBottomSheet(
     photoUris: List<String>,
     selectedIndices: List<Int>,
     onPhotoClick: (Int) -> Unit,
+    onOpenGalleryClick: () -> Unit,
     onSendClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -73,6 +74,7 @@ fun ChatPhotoPickerBottomSheet(
             photoUris = photoUris,
             selectedIndices = selectedIndices,
             onPhotoClick = onPhotoClick,
+            onOpenGalleryClick = onOpenGalleryClick,
             onSendClick = onSendClick,
             onDismiss = onDismiss
         )
@@ -84,6 +86,7 @@ fun ChatPhotoPickerContent(
     photoUris: List<String>,
     selectedIndices: List<Int>,
     onPhotoClick: (Int) -> Unit,
+    onOpenGalleryClick: () -> Unit,
     onSendClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -99,6 +102,16 @@ fun ChatPhotoPickerContent(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "전체 사진에서 선택",
+            style = DduruTheme.typography.Body2,
+            color = DduruTheme.colors.primary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .noRippleClickable(onClick = onOpenGalleryClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        )
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -245,6 +258,7 @@ private fun ChatPhotoPickerContentPreview() {
             photoUris = List(15) { "" },
             selectedIndices = selected,
             onPhotoClick = { selected = toggledPhotoSelection(selected, it) },
+            onOpenGalleryClick = {},
             onSendClick = {},
             onDismiss = {}
         )

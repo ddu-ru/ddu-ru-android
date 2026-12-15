@@ -36,13 +36,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -94,15 +98,17 @@ fun ChatRoomRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pickedPhotoUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    var selectedPhotoIndices by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var pickedPhotoUris by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var selectedPhotoIndices by rememberSaveable { mutableStateOf(arrayListOf<Int>()) }
     val snackbar = LocalDduruErrorToast.current
     val errorToast = LocalDduruErrorToast.current
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(MAX_CHAT_PHOTO_COUNT)
     ) { uris ->
-        pickedPhotoUris = uris
-        selectedPhotoIndices = uris.indices.toList()
+        if (uris.isNotEmpty()) {
+            pickedPhotoUris = ArrayList(uris.map(Uri::toString))
+            selectedPhotoIndices = ArrayList(uris.indices.toList())
+        }
     }
     val openRecentPhotos = {
         scope.launch {
@@ -112,8 +118,8 @@ fun ChatRoomRoute(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             } else {
-                pickedPhotoUris = recentPhotos
-                selectedPhotoIndices = emptyList()
+                pickedPhotoUris = ArrayList(recentPhotos.map(Uri::toString))
+                selectedPhotoIndices = arrayListOf()
             }
         }
     }
@@ -189,24 +195,27 @@ fun ChatRoomRoute(
 
     if (pickedPhotoUris.isNotEmpty()) {
         ChatPhotoPickerBottomSheet(
-            photoUris = pickedPhotoUris.map(Uri::toString),
+            photoUris = pickedPhotoUris,
             selectedIndices = selectedPhotoIndices,
             onPhotoClick = { index ->
-                selectedPhotoIndices = toggledPhotoSelection(selectedPhotoIndices, index)
+                selectedPhotoIndices = ArrayList(toggledPhotoSelection(selectedPhotoIndices, index))
+            },
+            onOpenGalleryClick = {
+                photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onSendClick = {
-                val selected = selectedPhotoIndices.map(pickedPhotoUris::get)
+                val selected = selectedPhotoIndices.map { Uri.parse(pickedPhotoUris[it]) }
                 if (selected.isEmpty()) {
                     snackbar.show(DduruToastMessage("사진을 선택해 주세요", "최대 10장까지 보낼 수 있어요"))
                 } else {
                     viewModel.onPhotosSelected(selected)
-                    pickedPhotoUris = emptyList()
-                    selectedPhotoIndices = emptyList()
+                    pickedPhotoUris = arrayListOf()
+                    selectedPhotoIndices = arrayListOf()
                 }
             },
             onDismiss = {
-                pickedPhotoUris = emptyList()
-                selectedPhotoIndices = emptyList()
+                pickedPhotoUris = arrayListOf()
+                selectedPhotoIndices = arrayListOf()
             }
         )
     }
@@ -266,21 +275,25 @@ private fun ChatRoomScreen(
 
         val listState = rememberLazyListState()
         var isInitialScrollComplete by remember(uiState.roomName) { mutableStateOf(false) }
+        var previousItemCount by remember(uiState.roomName) { mutableIntStateOf(0) }
+        var inputHeightPx by remember { mutableIntStateOf(0) }
+        val density = LocalDensity.current
 
         val lastItemId = remember(uiState.items) {
             uiState.items.lastOrNull()?.let {
                 if (it is ChatListItem.Message) it.message.id else null
             }
         }
-        LaunchedEffect(lastItemId) {
+        LaunchedEffect(lastItemId, uiState.items.size) {
             if (uiState.items.isNotEmpty()) {
                 if (!isInitialScrollComplete) {
                     listState.scrollToItem(uiState.items.size - 1)
                     isInitialScrollComplete = true
-                } else if ((listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= uiState.items.size - 3) {
+                } else if ((listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= previousItemCount - 3) {
                     listState.animateScrollToItem(uiState.items.size - 1)
                 }
             }
+            previousItemCount = uiState.items.size
         }
 
         val firstVisibleIndex by remember { derivedStateOf { listState.firstVisibleItemIndex } }
@@ -294,7 +307,10 @@ private fun ChatRoomScreen(
             state = listState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             reverseLayout = false,
-            contentPadding = PaddingValues(top = 72.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(
+                top = 72.dp,
+                bottom = maxOf(112.dp, with(density) { inputHeightPx.toDp() } + 16.dp)
+            ),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
@@ -333,7 +349,8 @@ private fun ChatRoomScreen(
                     .align(Alignment.BottomCenter)
                     .zIndex(2f)
                     .imePadding()
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .onSizeChanged { inputHeightPx = it.height },
                 isAttachPanelOpen = uiState.isAttachPanelOpen,
                 attachPanel = { ChatAttachPanel(onOptionClick = onAttachOptionClick) }
             )
