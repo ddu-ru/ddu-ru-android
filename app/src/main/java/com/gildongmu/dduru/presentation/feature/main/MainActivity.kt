@@ -23,6 +23,7 @@ import com.gildongmu.dduru.presentation.component.DduruErrorToastHost
 import com.gildongmu.dduru.presentation.navigation.RootNavRoute
 import com.gildongmu.dduru.presentation.navigation.RootNavigation
 import com.gildongmu.dduru.presentation.navigation.toPushNotificationRoute
+import com.gildongmu.dduru.presentation.navigation.toSharedPostId
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
     lateinit var fcmTokenRepository: FcmTokenRepository
 
     private var pendingNotificationRoute by mutableStateOf<RootNavRoute?>(null)
+    private var pendingSharedPostId by mutableStateOf<Long?>(null)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         pendingNotificationRoute = intent.toPushNotificationRoute()
+        if (savedInstanceState == null) pendingSharedPostId = intent.toSharedPostId()
         requestNotificationPermissionIfNeeded()
         registerFcmToken()
 
@@ -56,7 +59,9 @@ class MainActivity : ComponentActivity() {
                             pendingNotificationRoute = pendingNotificationRoute,
                             onNotificationRouteConsumed = {
                                 pendingNotificationRoute = null
-                            }
+                            },
+                            pendingSharedPostId = pendingSharedPostId,
+                            onSharedPostConsumed = { pendingSharedPostId = null }
                         )
                     }
                 }
@@ -68,6 +73,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingNotificationRoute = intent.toPushNotificationRoute()
+        pendingSharedPostId = intent.toSharedPostId()
     }
 
     private fun requestNotificationPermissionIfNeeded() {
