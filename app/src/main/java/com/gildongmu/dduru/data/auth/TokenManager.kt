@@ -8,7 +8,9 @@ import com.gildongmu.dduru.domain.repository.ChatRoomRepository
 import com.gildongmu.dduru.domain.repository.FcmTokenRepository
 import com.gildongmu.dduru.domain.repository.MyPageRepository
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 class TokenManager @Inject constructor(
@@ -68,17 +70,26 @@ class TokenManager @Inject constructor(
         }
     }
 
-    suspend fun withdraw(): Int = try {
-        val response = authService.withdraw()
-        if (response.code() == 204) {
-            tokenLocalDataSource.clearTokens()
-            myPageRepository.clearOverviewCache()
-            chatRoomRepository.clearChatRoomCache()
+    suspend fun withdraw(): Int = withContext(NonCancellable) {
+        try {
+            fcmTokenRepository.deleteCurrentToken()
+                .onFailure { throwable -> Timber.e(throwable, "FCM 토큰 삭제 실패") }
+            val response = authService.withdraw()
+            if (response.code() == 204) {
+                tokenLocalDataSource.clearTokens()
+                myPageRepository.clearOverviewCache()
+                chatRoomRepository.clearChatRoomCache()
+            } else {
+                fcmTokenRepository.registerCurrentToken()
+                    .onFailure { throwable -> Timber.e(throwable, "FCM 토큰 재등록 실패") }
+            }
+            response.code()
+        } catch (e: Exception) {
+            Log.e("TokenManager", "회원탈퇴 실패", e)
+            fcmTokenRepository.registerCurrentToken()
+                .onFailure { throwable -> Timber.e(throwable, "FCM 토큰 재등록 실패") }
+            -1
         }
-        response.code()
-    } catch (e: Exception) {
-        Log.e("TokenManager", "회원탈퇴 실패", e)
-        -1
     }
 
     private companion object {

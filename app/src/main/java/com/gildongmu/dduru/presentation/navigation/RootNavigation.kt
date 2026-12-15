@@ -8,7 +8,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,8 +19,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.gildongmu.dduru.core.designsystem.component.DduruLoadingScreen
-import com.gildongmu.dduru.presentation.component.DduruToastMessage
-import com.gildongmu.dduru.presentation.component.LocalDduruErrorToast
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatImageViewerScreen
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatRoomMenuRoute
 import com.gildongmu.dduru.presentation.feature.chat.screen.ChatRoomRoute
@@ -40,7 +37,6 @@ import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.Match
 import com.gildongmu.dduru.presentation.feature.matching.createPost.screen.MatchingEditPostRoute
 import com.gildongmu.dduru.presentation.feature.matching.post.screen.MatchingDetailRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.AccountSettingsRoute
-import com.gildongmu.dduru.presentation.feature.mypage.screen.AccountSettingsViewModel
 import com.gildongmu.dduru.presentation.feature.mypage.screen.BlockedListRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.CustomerCenterRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.InquiryCompleteScreen
@@ -54,7 +50,7 @@ import com.gildongmu.dduru.presentation.feature.mypage.screen.SuperhostRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.TravelDestinationSelectRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.WishlistRoute
 import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawCompleteScreen
-import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawScreen
+import com.gildongmu.dduru.presentation.feature.mypage.screen.WithdrawRoute
 import com.gildongmu.dduru.presentation.feature.poll.screen.JourneyPollRoute
 import com.gildongmu.dduru.presentation.feature.poll.screen.PollCreateRoute
 import com.gildongmu.dduru.presentation.feature.register.profile.screen.ProfileSettingRoute
@@ -72,6 +68,7 @@ fun RootNavigation(
     rootViewModel: RootViewModel = hiltViewModel()
 ) {
     val startDestination by rootViewModel.startDestination.collectAsStateWithLifecycle()
+    val isAuthenticated by rootViewModel.isAuthenticated.collectAsStateWithLifecycle()
 
     if (startDestination == null) {
         DduruLoadingScreen()
@@ -102,9 +99,10 @@ fun RootNavigation(
                 )
             )
         }
-        LaunchedEffect(pendingNotificationRoute) {
+        LaunchedEffect(pendingNotificationRoute, isAuthenticated) {
             val route = pendingNotificationRoute ?: return@LaunchedEffect
-            if (startDestination !is RootNavRoute.Login) {
+            if (isAuthenticated == null) return@LaunchedEffect
+            if (isAuthenticated == true) {
                 rootBackStack.clear()
                 when (route) {
                     is RootNavRoute.Main,
@@ -135,6 +133,7 @@ fun RootNavigation(
                     is RootNavRoute.Login -> NavEntry(route) {
                         LoginRoute(
                             onLoginSuccess = { isNewUser ->
+                                rootViewModel.onSessionStarted()
                                 if (isNewUser) {
                                     rootBackStack.clear()
                                     rootBackStack.add(RootNavRoute.Welcome)
@@ -144,6 +143,7 @@ fun RootNavigation(
                                 }
                             },
                             onGuestClick = {
+                                rootViewModel.onSessionEnded()
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Main)
                             }
@@ -165,6 +165,7 @@ fun RootNavigation(
                                 rootBackStack.add(RootNavRoute.RegisterSurvey)
                             },
                             onLoginExpired = {
+                                rootViewModel.onSessionEnded()
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Login)
                             }
@@ -284,6 +285,7 @@ fun RootNavigation(
                             onBackClick = { navigateBack() },
                             onWithdrawClick = { rootBackStack.add(RootNavRoute.Withdraw) },
                             onLogoutSuccess = {
+                                rootViewModel.onSessionEnded()
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Login)
                             }
@@ -291,29 +293,12 @@ fun RootNavigation(
                     }
 
                     is RootNavRoute.Withdraw -> NavEntry(route) {
-                        var isAgreed by rememberSaveable { mutableStateOf(false) }
-                        var showConfirm by rememberSaveable { mutableStateOf(false) }
-                        val snackbar = LocalDduruErrorToast.current
-                        val accountViewModel: AccountSettingsViewModel = hiltViewModel()
-                        WithdrawScreen(
-                            isAgreed = isAgreed,
-                            onAgreedChange = { isAgreed = it },
+                        WithdrawRoute(
                             onBackClick = { navigateBack() },
-                            onWithdrawClick = { if (isAgreed) showConfirm = true },
-                            showConfirmDialog = showConfirm,
-                            onConfirmDialogDismiss = { showConfirm = false },
-                            onWithdrawConfirm = {
-                                showConfirm = false
-                                accountViewModel.withdraw { status ->
-                                    when (status) {
-                                        204 -> {
-                                            rootBackStack.clear()
-                                            rootBackStack.add(RootNavRoute.WithdrawComplete)
-                                        }
-                                        409 -> snackbar.show(DduruToastMessage("회원탈퇴 불가", "호스트인 여정을 먼저 정리해 주세요"))
-                                        else -> snackbar.show(DduruToastMessage("회원탈퇴 실패", "잠시 후 다시 시도해 주세요"))
-                                    }
-                                }
+                            onWithdrawSuccess = {
+                                rootViewModel.onSessionEnded()
+                                rootBackStack.clear()
+                                rootBackStack.add(RootNavRoute.WithdrawComplete)
                             }
                         )
                     }

@@ -26,13 +26,19 @@ class RootViewModel @Inject constructor(
 
     private val _startDestination = MutableStateFlow<RootNavRoute?>(null)
     val startDestination: StateFlow<RootNavRoute?> = _startDestination.asStateFlow()
+    private val _isAuthenticated = MutableStateFlow<Boolean?>(null)
+    val isAuthenticated: StateFlow<Boolean?> = _isAuthenticated.asStateFlow()
+
+    fun onSessionStarted() { _isAuthenticated.value = true }
+
+    fun onSessionEnded() { _isAuthenticated.value = false }
     init {
         checkLoginStatus()
     }
 
     private fun checkLoginStatus() {
         viewModelScope.launch {
-            _startDestination.value = try {
+            val destination = try {
                 val accessToken = tokenLocalDataSource.accessToken.first()
 
                 when {
@@ -59,7 +65,9 @@ class RootViewModel @Inject constructor(
 
                 RootNavRoute.Login
             }
-            if (_startDestination.value == RootNavRoute.Login) {
+            _isAuthenticated.value = destination != RootNavRoute.Login
+            _startDestination.value = destination
+            if (destination == RootNavRoute.Login) {
                 chatRoomRepository.clearChatRoomCache()
                 myPageRepository.clearOverviewCache()
             }

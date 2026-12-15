@@ -1,6 +1,7 @@
 package com.gildongmu.dduru.data.repositoryimpl
 
 import android.content.Context
+import com.gildongmu.dduru.data.auth.TokenManager
 import com.gildongmu.dduru.data.local.TokenLocalDataSource
 import com.gildongmu.dduru.data.remote.datasource.AuthDataSource
 import com.gildongmu.dduru.data.remote.datasource.GoogleAuthDataSource
@@ -9,6 +10,7 @@ import com.gildongmu.dduru.domain.repository.AuthRepository
 import com.gildongmu.dduru.domain.repository.ChatRoomRepository
 import com.gildongmu.dduru.domain.repository.FcmTokenRepository
 import com.gildongmu.dduru.domain.repository.MyPageRepository
+import com.gildongmu.dduru.domain.repository.WithdrawOutcome
 import javax.inject.Inject
 import timber.log.Timber
 
@@ -18,8 +20,17 @@ class AuthRepositoryImpl @Inject constructor(
     private val googleAuthDataSource: GoogleAuthDataSource,
     private val fcmTokenRepository: FcmTokenRepository,
     private val chatRoomRepository: ChatRoomRepository,
-    private val myPageRepository: MyPageRepository
+    private val myPageRepository: MyPageRepository,
+    private val tokenManager: TokenManager
 ) : AuthRepository {
+
+    override suspend fun logout(): Boolean = tokenManager.logout()
+
+    override suspend fun withdraw(): WithdrawOutcome = when (tokenManager.withdraw()) {
+        204 -> WithdrawOutcome.SUCCESS
+        409 -> WithdrawOutcome.HOST_JOURNEY_EXISTS
+        else -> WithdrawOutcome.FAILURE
+    }
 
     override suspend fun loginWithKakao(idToken: String): Result<Boolean> {
         return try {
