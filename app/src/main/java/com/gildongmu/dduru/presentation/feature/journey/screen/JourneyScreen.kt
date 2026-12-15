@@ -24,12 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,7 +73,7 @@ fun JourneyRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    var showAllPast by remember { mutableStateOf(false) }
+    var showAllPast by rememberSaveable { mutableStateOf(false) }
     BackHandler(showAllPast) { showAllPast = false }
 
     LaunchedEffect(Unit) {
@@ -130,7 +132,11 @@ private fun PastJourneyListScreen(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("‹", modifier = Modifier.noRippleClickable(onClick = onBackClick), style = DduruTheme.typography.H1)
+            Text(
+                "‹",
+                modifier = Modifier.semantics { contentDescription = "뒤로가기" }.noRippleClickable(onClick = onBackClick),
+                style = DduruTheme.typography.H1
+            )
             Text("지난 여정 기록", style = DduruTheme.typography.H1)
         }
         LazyColumn(
@@ -212,6 +218,9 @@ private fun JourneyScreen(
                             )
                         } else {
                             val pagerState = rememberPagerState(
+                                initialPage = uiState.ongoingJourneys.indexOfFirst {
+                                    it.id == uiState.selectedJourneyId
+                                }.coerceAtLeast(0),
                                 pageCount = { uiState.ongoingJourneys.size }
                             )
 

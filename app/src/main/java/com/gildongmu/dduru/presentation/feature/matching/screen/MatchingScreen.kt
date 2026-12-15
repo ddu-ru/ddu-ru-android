@@ -191,7 +191,8 @@ private fun MatchingScreen(
                     isLoadingMore = uiState.isLoadingMore,
                     onLoadMore = onLoadMore,
                     showEmptyFilterState = uiState.filters.hasAppliedFilter,
-                    showEmptySearchState = uiState.searchQuery.isNotBlank(),
+                    showEmptySearchState = uiState.searchQuery.isNotBlank() &&
+                        uiState.completedSearchQuery == uiState.searchQuery,
                     onClearFilters = onClearFilters,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(

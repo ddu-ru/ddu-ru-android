@@ -13,6 +13,7 @@ import kotlinx.collections.immutable.persistentListOf
 @Immutable
 data class MatchingUiState(
     val searchQuery: String = "",
+    val completedSearchQuery: String? = null,
     val selectedSort: String = "최신순",
     val filters: MatchingFilterOptions = MatchingFilterOptions(),
     val destinationOptions: List<MatchingDestinationOption> = emptyList(),

@@ -92,7 +92,7 @@ class MatchingViewModel @Inject constructor(
 
     fun onSearchQueryChange(query: String) {
         updateMatchingUiState {
-            copy(searchQuery = query)
+            copy(searchQuery = query, completedSearchQuery = null)
         }
         searchJob?.cancel()
         postLoadJob?.cancel()
@@ -170,7 +170,7 @@ class MatchingViewModel @Inject constructor(
 
     private fun loadPosts(append: Boolean = false, showLoading: Boolean = true): Job {
         postLoadJob?.cancel()
-        if (!append) updateMatchingUiState { copy(isLoadingMore = false) }
+        if (!append) updateMatchingUiState { copy(isLoadingMore = false, completedSearchQuery = null) }
         val current = savedState
         return viewModelScope.launch {
             val likeVersionAtRequest = postLikeRepository.currentVersion
@@ -208,7 +208,8 @@ class MatchingViewModel @Inject constructor(
                     nextCursor = data.nextCursor,
                     nextCursorValue = data.nextCursorValue,
                     hasNext = data.hasNext,
-                    isLoadingMore = false
+                    isLoadingMore = false,
+                    completedSearchQuery = if (append) latest.completedSearchQuery else current.searchQuery
                 )
                 _uiState.value = UiState.Success(savedState)
             } catch (exception: CancellationException) {
