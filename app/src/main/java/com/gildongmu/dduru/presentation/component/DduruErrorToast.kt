@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -63,11 +64,14 @@ fun Throwable.toErrorToast(): DduruToastMessage = when (this) {
 }
 
 class DduruErrorToastState {
-    var current by mutableStateOf<DduruToastMessage?>(null)
+    data class DisplayedToast(val message: DduruToastMessage, val id: Long)
+
+    var current by mutableStateOf<DisplayedToast?>(null)
         private set
+    private var nextId = 0L
 
     fun show(toast: DduruToastMessage) {
-        current = toast
+        current = DisplayedToast(toast, ++nextId)
     }
 
     fun dismiss() {
@@ -85,18 +89,19 @@ fun DduruErrorToastHost(content: @Composable () -> Unit) {
         Box(modifier = Modifier.fillMaxSize()) {
             content()
 
-            state.current?.let { toast ->
-                LaunchedEffect(toast) {
+            state.current?.let { displayed ->
+                LaunchedEffect(displayed.id) {
                     delay(TOAST_DURATION_MILLIS)
                     state.dismiss()
                 }
 
                 DduruErrorToast(
-                    title = toast.title,
-                    message = toast.message,
+                    title = displayed.message.title,
+                    message = displayed.message.message,
                     onDismiss = state::dismiss,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .imePadding()
                         .padding(start = 16.dp, end = 16.dp, bottom = 120.dp)
                 )
             }
@@ -137,12 +142,12 @@ fun DduruErrorToast(
             Text(
                 text = title,
                 style = DduruTheme.typography.Title2,
-                color = DduruTheme.colors.gray0
+                color = DduruTheme.colors.gray900
             )
             Text(
                 text = message,
                 style = DduruTheme.typography.Caption2,
-                color = DduruTheme.colors.gray0
+                color = DduruTheme.colors.gray900
             )
         }
     }
