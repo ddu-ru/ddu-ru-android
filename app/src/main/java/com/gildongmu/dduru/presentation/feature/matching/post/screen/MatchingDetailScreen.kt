@@ -80,11 +80,13 @@ fun MatchingDetailRoute(
     onBackClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    onShareClick: () -> Unit,
+    onShareClick: (String) -> Unit,
     onProfileClick: () -> Unit,
     onNavigateToChatRoom: (Long) -> Unit,
     onBottomActionClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isAuthenticated: Boolean = true,
+    onAuthRequired: () -> Unit = {},
     refreshVersion: Int = 0,
     viewModel: MatchingDetailViewModel = hiltViewModel()
 ) {
@@ -115,14 +117,16 @@ fun MatchingDetailRoute(
             MatchingDetailScreen(
                 uiState = state.data,
                 onBackClick = onBackClick,
-                onLikeClick = viewModel::onLikeClick,
+                onLikeClick = { if (isAuthenticated) viewModel.onLikeClick() else onAuthRequired() },
                 onEditClick = onEditClick,
                 onDeleteClick = { showDeleteDialog = true },
-                onShareClick = onShareClick,
+                onShareClick = { onShareClick(state.data.title) },
                 onProfileClick = onProfileClick,
-                onContactClick = { viewModel.onContactClick(postId) },
+                onContactClick = { if (isAuthenticated) viewModel.onContactClick(postId) else onAuthRequired() },
                 onBottomActionClick = {
-                    if (state.data.isOwner) {
+                    if (!isAuthenticated) {
+                        onAuthRequired()
+                    } else if (state.data.isOwner) {
                         onBottomActionClick()
                     } else if (state.data.myParticipationStatus == MatchingPostParticipationStatus.NONE) {
                         viewModel.onParticipationClick(postId)

@@ -1,5 +1,6 @@
 package com.gildongmu.dduru.presentation.navigation
 
+import android.content.Intent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -62,15 +64,20 @@ private const val PROFILE_EDIT_STYLE_TAB_INDEX = 2
 fun RootNavigation(
     pendingNotificationRoute: RootNavRoute? = null,
     onNotificationRouteConsumed: () -> Unit = {},
+    pendingSharedPostId: Long? = null,
+    onSharedPostConsumed: () -> Unit = {},
     rootViewModel: RootViewModel = hiltViewModel()
 ) {
     val startDestination by rootViewModel.startDestination.collectAsStateWithLifecycle()
+    val isAuthenticated by rootViewModel.isAuthenticated.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     if (startDestination == null) {
         DduruLoadingScreen()
     } else {
         val rootBackStack = rememberNavBackStack(startDestination!!)
         var matchingRefreshVersion by remember { mutableIntStateOf(0) }
+        var loginReturnPostId by rememberSaveable { mutableLongStateOf(0L) }
         LaunchedEffect(startDestination) {
             rootBackStack.clear()
             rootBackStack.add(startDestination!!)
@@ -110,6 +117,17 @@ fun RootNavigation(
             }
             onNotificationRouteConsumed()
         }
+        LaunchedEffect(pendingSharedPostId) {
+            val postId = pendingSharedPostId ?: return@LaunchedEffect
+            if (rootBackStack.lastOrNull() != RootNavRoute.MatchingDetail(postId)) {
+                if (rootBackStack.lastOrNull() == RootNavRoute.Login) {
+                    rootBackStack.clear()
+                    rootBackStack.add(RootNavRoute.Main)
+                }
+                rootBackStack.add(RootNavRoute.MatchingDetail(postId))
+            }
+            onSharedPostConsumed()
+        }
 
         NavDisplay(
             backStack = rootBackStack,
@@ -134,11 +152,19 @@ fun RootNavigation(
                                 } else {
                                     rootBackStack.clear()
                                     rootBackStack.add(RootNavRoute.Main)
+                                    if (loginReturnPostId > 0L) {
+                                        rootBackStack.add(RootNavRoute.MatchingDetail(loginReturnPostId))
+                                        loginReturnPostId = 0L
+                                    }
                                 }
                             },
                             onGuestClick = {
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Main)
+                                if (loginReturnPostId > 0L) {
+                                    rootBackStack.add(RootNavRoute.MatchingDetail(loginReturnPostId))
+                                    loginReturnPostId = 0L
+                                }
                             }
                         )
                     }
@@ -181,6 +207,10 @@ fun RootNavigation(
                             onProfileComplete = {
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.Main)
+                                if (loginReturnPostId > 0L) {
+                                    rootBackStack.add(RootNavRoute.MatchingDetail(loginReturnPostId))
+                                    loginReturnPostId = 0L
+                                }
                             }
                         )
                     }
@@ -332,6 +362,11 @@ fun RootNavigation(
                     is RootNavRoute.MatchingDetail -> NavEntry(route) {
                         MatchingDetailRoute(
                             postId = route.postId,
+                            isAuthenticated = isAuthenticated,
+                            onAuthRequired = {
+                                loginReturnPostId = route.postId
+                                rootBackStack.add(RootNavRoute.Login)
+                            },
                             refreshVersion = matchingRefreshVersion,
                             onBackClick = { navigateBack() },
                             onEditClick = {
@@ -342,7 +377,13 @@ fun RootNavigation(
                                 rootBackStack.clear()
                                 rootBackStack.add(RootNavRoute.MainTab(BottomNavRoute.Matching))
                             },
-                            onShareClick = {},
+                            onShareClick = { title ->
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "$title\n${postShareUrl(route.postId)}")
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "게시글 공유하기"))
+                            },
                             onProfileClick = {},
                             onNavigateToChatRoom = { chatRoomId ->
                                 rootBackStack.add(RootNavRoute.ChatRoom(chatRoomId))
